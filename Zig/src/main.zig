@@ -37,7 +37,7 @@ pub fn printStdout(io: Io, comptime fmt: []const u8, args: anytype) !void {
     try out.flush();
 }
 
-pub fn printHelp(fd: Io.File, io: Io) !void {
+pub fn printHelp(fd: Io.File, io: Io) Io.Writer.Error!void {
     var buf: [1024]u8 = undefined;
     var w = fd.writer(io, &buf);
     const out = &w.interface;
@@ -49,7 +49,7 @@ pub fn printHelp(fd: Io.File, io: Io) !void {
 }
 
 const Problem: type =
-    *const fn (Allocator, Io, []const u8) anyerror!void;
+    *const fn (Allocator, Io, []const u8) AppError!void;
 
 // as soon as i learn how to use the static string map
 // it is over for you all
@@ -58,6 +58,10 @@ fn lookupProblem(p_name: []const u8) ?Problem {
         return aoc2015.day01.part1;
     } else if (mem.eql(u8, "2015-01-2", p_name)) {
         return aoc2015.day01.part2;
+    } else if (mem.eql(u8, "2015-02-1", p_name)) {
+        return aoc2015.day02.part1;
+    } else if (mem.eql(u8, "2015-02-2", p_name)) {
+        return aoc2015.day02.part2;
     } else {
         return null;
     }
@@ -94,18 +98,30 @@ const Settings = struct {
     }
 };
 
-const AppError = Settings.Error || Io.Dir.ReadFileAllocError || error{
+pub const AppError = Settings.Error || Io.Dir.ReadFileAllocError || Io.Writer.Error || Allocator.Error || error{
     Utf8Error,
+    WrongInputFormat,
 };
 
 pub fn fail(err: AppError, stderr: Io.File, io: Io) !noreturn {
     switch (err) {
+        // misc failure cases
+        error.WrongInputFormat => std.debug.print("ERROR: input file is not in the correct format for this problem\n", .{}),
+        error.Utf8Error => std.debug.print("ERROR: input file is not valid UTF-8\n", .{}),
+
+        // from Settings.Error
         error.MissingProblem => std.debug.print("ERROR: no problem name given\n", .{}),
         error.UnknownProblem => std.debug.print("ERROR: specified problem is invalid/unimplemented\n", .{}),
         error.MissingInput => std.debug.print("ERROR: no path to input file given\n", .{}),
-        error.Utf8Error => std.debug.print("ERROR: input file is not valid UTF8\n", .{}),
-        // i refuse to believe there is no better way to do this
-        error.Canceled, error.InputOutput, error.SystemResources, error.IsDir, error.ConnectionResetByPeer, error.NotOpenForReading, error.SocketUnconnected, error.WouldBlock, error.AccessDenied, error.LockViolation, error.Unexpected, error.FileTooBig, error.NoSpaceLeft, error.DeviceBusy, error.PermissionDenied, error.NoDevice, error.FileBusy, error.ProcessFdQuotaExceeded, error.SystemFdQuotaExceeded, error.PathAlreadyExists, error.SymLinkLoop, error.FileNotFound, error.NotDir, error.ReadOnlyFileSystem, error.NetworkNotFound, error.NameTooLong, error.BadPathName, error.PipeBusy, error.AntivirusInterference, error.FileLocksUnsupported, error.OutOfMemory, error.StreamTooLong => std.debug.print("ERROR: failed to open input file\n", .{}),
+
+        // from Writer.Error
+        error.WriteFailed => std.debug.print("ERROR: failed to print to STDOUT\n", .{}),
+
+        // from Allocator.Error
+        error.OutOfMemory => std.debug.print("ERROR: ran out of memory while calculating solution\n", .{}),
+
+        // everything else must be from ReadFileAllocError
+        else => std.debug.print("ERROR: failed to read input file: {t}\n", .{err}),
     }
 
     try printHelp(stderr, io);
@@ -118,13 +134,16 @@ pub fn main(init: Init) !void {
     const stderr = Io.File.stderr();
     const io = init.io;
 
-    if (Settings.parse(init.minimal.args)) |settings| {
-        // TODO: read input file contents to give to problem function
-        const input = try readWholeFile(arena, io, settings.input_path);
-        defer arena.free(input);
+    // TODO: read input file contents to give to problem function
+    const settings = if (Settings.parse(init.minimal.args)) |s|
+        s
+    else |err|
+        try fail(err, stderr, io);
 
-        try settings.problem(arena, io, input);
-    } else |err| try fail(err, stderr, io);
+    const input = try readWholeFile(arena, io, settings.input_path);
+    defer arena.free(input);
+
+    if (settings.problem(arena, io, input)) |_| {} else |err| try fail(err, stderr, io);
 }
 
 const testing = std.testing;
