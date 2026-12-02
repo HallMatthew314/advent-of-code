@@ -7,6 +7,7 @@ const Init = process.Init;
 const Io = std.Io;
 
 const aoc2015 = @import("aoc2015.zig");
+const aoc2026 = @import("aoc2026.zig");
 
 // TODO: accept problem input from stdin?
 // TODO: flag to list implemented problems
@@ -54,6 +55,7 @@ const Problem: type =
 // as soon as i learn how to use the static string map
 // it is over for you all
 fn lookupProblem(p_name: []const u8) ?Problem {
+    //std.debug.print("p_name=[{}]", .{p_name});
     if (mem.eql(u8, "2015-01-1", p_name)) {
         return aoc2015.day01.part1;
     } else if (mem.eql(u8, "2015-01-2", p_name)) {
@@ -62,6 +64,10 @@ fn lookupProblem(p_name: []const u8) ?Problem {
         return aoc2015.day02.part1;
     } else if (mem.eql(u8, "2015-02-2", p_name)) {
         return aoc2015.day02.part2;
+    } else if (mem.eql(u8, "2026-01-1", p_name)) {
+        return aoc2026.day01.part1;
+    } else if (mem.eql(u8, "2026-01-2", p_name)) {
+        return aoc2026.day01.part2;
     } else {
         return null;
     }
@@ -171,4 +177,68 @@ test "2015-01-1" {
 test "2015-01-2" {
     try testing.expectEqual(1, aoc2015.day01.calcP2(")"));
     try testing.expectEqual(5, aoc2015.day01.calcP2("()())"));
+}
+
+const TEST_INPUT202601 = [_]i64{
+    57,
+    57,
+    55,
+    57,
+    76,
+    78,
+    57,
+    45,
+    43,
+    78,
+    43,
+    76,
+    43,
+    78,
+    57,
+    45,
+    57,
+    76,
+    43,
+    43,
+    76,
+};
+
+test "2026-01-1" {
+    const gpa = testing.allocator;
+    const input = TEST_INPUT202601;
+
+    var ids = std.AutoHashMap(i64, i64).init(gpa);
+    defer ids.deinit();
+
+    for (0..input.len) |i| {
+        if (ids.get(input[i])) |count| {
+            try ids.put(input[i], count + 1);
+        } else {
+            try ids.put(input[i], 1);
+        }
+    }
+
+    const expected: i64 = 186276;
+    const actual = aoc2026.day01.calcP1(ids);
+    try testing.expectEqual(expected, actual);
+}
+
+test "2026-01-2" {
+    const gpa = testing.allocator;
+    const input = TEST_INPUT202601;
+
+    var ids = std.AutoHashMap(i64, i64).init(gpa);
+    defer ids.deinit();
+
+    for (0..input.len) |i| {
+        if (ids.get(input[i])) |count| {
+            try ids.put(input[i], count + 1);
+        } else {
+            try ids.put(input[i], 1);
+        }
+    }
+
+    const expected: i64 = 193050;
+    const actual = aoc2026.day01.calcP2(ids);
+    try testing.expectEqual(expected, actual);
 }
