@@ -72,13 +72,18 @@ pub const day02 = struct {
 
         // expects format /^\d+x\d+x\d+$/
         pub fn fromString(string: []const u8) error{WrongInputFormat}!Present {
+            //std.debug.print("fromString given '{s}'", .{string});
+
             const first_x = mem.findScalar(u8, string, 'x') orelse return error.WrongInputFormat;
             const l = if (fmt.parseInt(u64, string[0..first_x], 10)) |i|
                 i
             else |_|
                 return error.WrongInputFormat;
 
-            const string2 = string[first_x..];
+            //std.debug.print("here\n", .{});
+            if (first_x + 1 >= string.len)
+                return error.WrongInputFormat;
+            const string2 = string[first_x + 1 ..];
             const second_x = mem.findScalar(u8, string2, 'x') orelse
                 return error.WrongInputFormat;
             const h = if (fmt.parseInt(u64, string2[0..second_x], 10)) |i|
@@ -86,7 +91,9 @@ pub const day02 = struct {
             else |_|
                 return error.WrongInputFormat;
 
-            const w = if (fmt.parseInt(u64, string2[second_x..], 10)) |i|
+            if (second_x + 1 >= string.len)
+                return error.WrongInputFormat;
+            const w = if (fmt.parseInt(u64, string2[second_x + 1 ..], 10)) |i|
                 i
             else |_|
                 return error.WrongInputFormat;
@@ -121,6 +128,7 @@ pub const day02 = struct {
 
         var items = mem.splitAny(u8, input, &std.ascii.whitespace);
         while (items.next()) |item| {
+            if (item.len == 0) continue; // why are iterators like this
             const present = try Present.fromString(item);
             try presents.append(gpa, present);
         }
