@@ -96,3 +96,72 @@ pub const day01 = struct {
         return calcAnswer(ids, std.math.maxInt(i64), gt);
     }
 };
+
+pub const day02 = struct {
+    fn validateInput(input: []const u8) error{WrongInputFormat}!void {
+        for (0..input.len) |i| {
+            if (mem.findScalar(u8, "roygbv", input[i]) == null) {
+                std.debug.print("2026-02 input validator got bad char: '{c}'", .{input[i]});
+                return error.WrongInputFormat;
+            }
+        }
+    }
+
+    // assumes valid letter
+    fn letterToInt(letter: u8) i8 {
+        //std.debug.print("letterToInt got '{d}'\n", .{letter});
+        return switch (letter) {
+            'r' => 0,
+            'o' => 1,
+            'y' => 2,
+            'g' => 3,
+            'b' => 4,
+            'v' => 5,
+            else => unreachable,
+        };
+    }
+
+    fn intToLetter(i: i8) u8 {
+        return switch (i) {
+            0 => 'r',
+            1 => 'o',
+            2 => 'y',
+            3 => 'g',
+            4 => 'b',
+            5 => 'v',
+            else => unreachable,
+        };
+    }
+
+    // assumes valid input
+    pub fn calcP1(input: []const u8) u64 {
+        var current: u8 = 'r';
+        var steps: u64 = 0;
+
+        for (0..input.len) |i| {
+            const inst = input[i];
+
+            // screw it
+            if (mem.findScalar(u8, "roygbv", inst) == null) continue;
+
+            if (current == inst) {
+                steps += 6;
+            } else {
+                // y = z - x mod 6
+                const x = letterToInt(current);
+                const z = letterToInt(inst);
+                const y = @mod(z - x, 6);
+                steps += @intCast(y);
+                current = inst;
+            }
+        }
+
+        return steps;
+    }
+
+    pub fn part1(_: Allocator, io: Io, input: []const u8) AppError!void {
+        //try validateInput(input); i don't care anymore
+        const answer = calcP1(input);
+        try printStdout(io, "Answer for 2026-02-1: {d}\n", .{answer});
+    }
+};
