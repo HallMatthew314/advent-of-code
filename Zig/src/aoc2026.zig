@@ -160,8 +160,58 @@ pub const day02 = struct {
     }
 
     pub fn part1(_: Allocator, io: Io, input: []const u8) AppError!void {
-        //try validateInput(input); i don't care anymore
-        const answer = calcP1(input);
+        const trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+        try validateInput(trimmed);
+        const answer = calcP1(trimmed);
         try printStdout(io, "Answer for 2026-02-1: {d}\n", .{answer});
+    }
+
+    pub fn part2(_: Allocator, io: Io, input: []const u8) AppError!void {
+        const trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+        try validateInput(trimmed);
+        const answer = calcP2(trimmed);
+        try printStdout(io, "Answer for 2026-02-2: {d}\n", .{answer});
+    }
+
+    // probably a nicer way, i don't care
+    pub fn calcP2(input: []const u8) u64 {
+        var steps = [6]u64{ 0, 0, 0, 0, 0, 0 };
+        for (0..input.len) |i| {
+            switch (input[i]) {
+                'r' => {
+                    steps[0] += 1;
+                },
+                'o' => {
+                    steps[5] += 1;
+                },
+                'y' => {
+                    steps[4] += 1;
+                },
+                'g' => {
+                    steps[3] += 1;
+                },
+                'b' => {
+                    steps[2] += 1;
+                },
+                'v' => {
+                    steps[1] += 1;
+                },
+                else => unreachable,
+            }
+        }
+
+        var total = steps[0] * 6;
+        var gap: u64 = 5;
+        for (1..steps.len) |i| {
+            if (steps[i] > 0) {
+                total += gap;
+                total += 6 * (steps[i] - 1);
+                gap = 5;
+            } else {
+                gap -= 1;
+            }
+        }
+
+        return total;
     }
 };

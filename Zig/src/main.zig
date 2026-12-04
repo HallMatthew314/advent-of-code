@@ -70,6 +70,8 @@ fn lookupProblem(p_name: []const u8) ?Problem {
         return aoc2026.day01.part2;
     } else if (mem.eql(u8, "2026-02-1", p_name)) {
         return aoc2026.day02.part1;
+    } else if (mem.eql(u8, "2026-02-2", p_name)) {
+        return aoc2026.day02.part2;
     } else {
         return null;
     }
@@ -255,6 +257,21 @@ test "2026-02-1" {
     for (0..table.len) |ti| {
         const input, const expected = table[ti];
         const actual = aoc2026.day02.calcP1(input);
+        try testing.expectEqual(actual, expected);
+    }
+}
+
+test "2026-02-2" {
+    const table = [_]struct { []const u8, u64 }{
+        .{ "rybryb", 32 },
+        .{ "vrvbvg", 33 },
+        .{ "groovyyoyo", 55 },
+        .{ "roygbvroygbvroygbv", 103 },
+    };
+
+    for (0..table.len) |ti| {
+        const input, const expected = table[ti];
+        const actual = aoc2026.day02.calcP2(input);
         try testing.expectEqual(actual, expected);
     }
 }
