@@ -72,6 +72,10 @@ fn lookupProblem(p_name: []const u8) ?Problem {
         return aoc2026.day02.part1;
     } else if (mem.eql(u8, "2026-02-2", p_name)) {
         return aoc2026.day02.part2;
+    } else if (mem.eql(u8, "2026-03-1", p_name)) {
+        return aoc2026.day03.part1;
+    } else if (mem.eql(u8, "2026-03-2", p_name)) {
+        return aoc2026.day03.part2;
     } else {
         return null;
     }
@@ -273,5 +277,52 @@ test "2026-02-2" {
         const input, const expected = table[ti];
         const actual = aoc2026.day02.calcP2(input);
         try testing.expectEqual(actual, expected);
+    }
+}
+
+test "2026-03-1" {
+    const inputs = [_][]const u8{
+        "#...#\n.....\n.....\n.....\n#...#",
+        ".#..#\n.....\n.....\n.#..#\n.....",
+        ".....\n.....\n.##..\n.##..\n.....",
+        "#.###\n.##.#\n##.##\n.#.#.\n.##.#",
+        "#..#\n.##.\n.##.\n#..#",
+        "#...#\n.....\n..#.#\n.....\n#.#.#",
+        "#...#..\n.......\n..#...#\n.......\n#...#..\n.......\n..#...#",
+        ".##..\n.##.#\n.....\n#.##.\n..##.",
+        "#.#.#\n.....\n#.#.#\n.....\n#.#.#",
+        "#####\n#####\n#####\n#####\n#####",
+    };
+    const expected = [inputs.len]u64{ 1, 1, 1, 1, 2, 2, 2, 2, 5, 30 };
+
+    const gpa = testing.allocator;
+
+    for (0..inputs.len) |i| {
+        const parsed = try aoc2026.day03.parseInput(gpa, inputs[i]);
+        defer gpa.free(parsed);
+        try testing.expectEqual(aoc2026.day03.calcP1(parsed), expected[i]);
+    }
+}
+
+test "2026-03-2" {
+    const inputs = [_][]const u8{
+        "#...#\n.....\n.....\n.....\n#...#",
+        ".#...\n....#\n.....\n#....\n...#.",
+        "..#..\n.....\n#...#\n.....\n..#..",
+        "....#..\n.......\n#......\n.......\n......#\n.......\n..#....",
+        "#..#..#\n.......\n.......\n#..#..#\n.......\n.......\n#..#..#",
+        "..#....\n....#..\n.#....#\n...#...\n#....#.\n..#....\n....#..",
+        "#.###\n.##.#\n##.##\n.#.#.\n.##.#",
+        "#######\n#######\n#######\n#######\n#######\n#######\n#######",
+    };
+    const expected = [inputs.len]u64{ 1, 1, 1, 1, 6, 6, 5, 196 };
+
+    const gpa = testing.allocator;
+
+    for (0..inputs.len) |i| {
+        const parsed = try aoc2026.day03.parseInput(gpa, inputs[i]);
+        defer gpa.free(parsed);
+        std.debug.print("test case index {d}\n", .{i});
+        try testing.expectEqual(expected[i], aoc2026.day03.calcP2(parsed));
     }
 }

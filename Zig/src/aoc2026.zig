@@ -215,3 +215,113 @@ pub const day02 = struct {
         return total;
     }
 };
+
+pub const day03 = struct {
+    pub fn parseInput(gpa: Allocator, text: []const u8) error{ WrongInputFormat, OutOfMemory }![]const []const u8 {
+        const trimmed = mem.trim(u8, text, &std.ascii.whitespace);
+        const row_count = mem.count(u8, trimmed, "\n") + 1;
+
+        const rows = try gpa.alloc([]const u8, row_count);
+        errdefer gpa.free(rows);
+
+        var row_length: usize = 0;
+        var it = mem.splitAny(u8, text, &std.ascii.whitespace);
+        var ri: usize = 0;
+        while (it.next()) |row| {
+            if (row_length == 0) {
+                row_length = row.len;
+            } else if (row.len == 0) {
+                continue; // what do you want from me
+            } else if (row.len != row_length) {
+                std.debug.print("mismatched row length, wanted {d} but got {d}\n", .{ row_length, row.len });
+                return error.WrongInputFormat;
+            }
+
+            for (0..row.len) |i| {
+                if (row[i] != '.' and row[i] != '#') {
+                    std.debug.print("invalid char '{c}'\n", .{row[i]});
+                    return error.WrongInputFormat;
+                }
+            }
+
+            rows[ri] = row;
+            ri += 1;
+        }
+
+        return rows;
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const grid = try parseInput(gpa, input);
+        defer gpa.free(grid);
+
+        const answer = calcP1(grid);
+        try printStdout(io, "Answer for 2026-03-1: {d}\n", .{answer});
+    }
+
+    pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const grid = try parseInput(gpa, input);
+        defer gpa.free(grid);
+
+        const answer = calcP2(grid);
+        try printStdout(io, "Answer for 2026-03-2: {d}\n", .{answer});
+    }
+
+    pub fn calcP1(grid: []const []const u8) u64 {
+        var squares: u64 = 0;
+
+        for (0..grid.len - 1) |row| {
+            for (0..grid[row].len - 1) |col| {
+                if (grid[row][col] == '#') {
+                    // this should also stop out-of-bounds
+                    const max_size = @min(
+                        grid[row].len - col,
+                        grid.len - row,
+                    );
+                    for (1..max_size) |r| {
+                        if (grid[row][col + r] == '#' and grid[row + r][col] == '#' and grid[row + r][col + r] == '#') {
+                            squares += 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        return squares;
+    }
+
+    pub fn calcP2(grid: []const []const u8) u64 {
+        var squares: u64 = 0;
+
+        for (0..grid.len - 1) |row| {
+            for (0..grid[row].len - 1) |col| {
+                if (grid[row][col] == '#') {
+                    const max_dx = grid[row].len - col;
+                    const max_dy = grid.len - row;
+
+                    for (0..max_dy) |dy| {
+                        variant: for (1..max_dx) |dx| {
+                            // these should already be in-bounds
+                            const ry = row + dy;
+                            const rx = col + dx;
+                            if (rx >= grid[row].len) continue :variant;
+                            if (dy > rx) continue :variant;
+                            const bx = rx - dy;
+                            const by = ry + dx;
+                            if (by >= grid.len) continue :variant;
+
+                            if (dy > col) continue :variant;
+                            const lx = col - dy;
+                            const ly = row + dx;
+                            if (ly >= grid.len) continue :variant;
+
+                            if (grid[ly][lx] == '#' and grid[by][bx] == '#' and grid[ry][rx] == '#') squares += 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        return squares;
+    }
+};
