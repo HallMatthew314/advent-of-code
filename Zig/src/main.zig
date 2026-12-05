@@ -52,38 +52,20 @@ pub fn printHelp(fd: Io.File, io: Io) Io.Writer.Error!void {
 const Problem: type =
     *const fn (Allocator, Io, []const u8) AppError!void;
 
-// as soon as i learn how to use the static string map
-// it is over for you all
-fn lookupProblem(p_name: []const u8) ?Problem {
-    //std.debug.print("p_name=[{}]", .{p_name});
-    if (mem.eql(u8, "2015-01-1", p_name)) {
-        return aoc2015.day01.part1;
-    } else if (mem.eql(u8, "2015-01-2", p_name)) {
-        return aoc2015.day01.part2;
-    } else if (mem.eql(u8, "2015-02-1", p_name)) {
-        return aoc2015.day02.part1;
-    } else if (mem.eql(u8, "2015-02-2", p_name)) {
-        return aoc2015.day02.part2;
-    } else if (mem.eql(u8, "2026-01-1", p_name)) {
-        return aoc2026.day01.part1;
-    } else if (mem.eql(u8, "2026-01-2", p_name)) {
-        return aoc2026.day01.part2;
-    } else if (mem.eql(u8, "2026-02-1", p_name)) {
-        return aoc2026.day02.part1;
-    } else if (mem.eql(u8, "2026-02-2", p_name)) {
-        return aoc2026.day02.part2;
-    } else if (mem.eql(u8, "2026-03-1", p_name)) {
-        return aoc2026.day03.part1;
-    } else if (mem.eql(u8, "2026-03-2", p_name)) {
-        return aoc2026.day03.part2;
-    } else if (mem.eql(u8, "2026-04-1", p_name)) {
-        return aoc2026.day04.part1;
-    } else if (mem.eql(u8, "2026-04-2", p_name)) {
-        return aoc2026.day04.part2;
-    } else {
-        return null;
-    }
-}
+const PROBLEM_TABLE = std.StaticStringMap(Problem).initComptime(.{
+    .{ "2015-01-1", aoc2015.day01.part1 },
+    .{ "2015-01-2", aoc2015.day01.part2 },
+    .{ "2015-02-1", aoc2015.day02.part1 },
+    .{ "2015-02-2", aoc2015.day02.part2 },
+    .{ "2026-01-1", aoc2026.day01.part1 },
+    .{ "2026-01-2", aoc2026.day01.part2 },
+    .{ "2026-02-1", aoc2026.day02.part1 },
+    .{ "2026-02-2", aoc2026.day02.part2 },
+    .{ "2026-03-1", aoc2026.day03.part1 },
+    .{ "2026-03-2", aoc2026.day03.part2 },
+    .{ "2026-04-1", aoc2026.day04.part1 },
+    .{ "2026-04-2", aoc2026.day04.part2 },
+});
 
 const Settings = struct {
     problem: Problem,
@@ -103,7 +85,7 @@ const Settings = struct {
 
         const p_name = args_iter.next() orelse
             return Error.MissingProblem;
-        const problem = lookupProblem(p_name) orelse
+        const problem = PROBLEM_TABLE.get(p_name) orelse
             return Error.UnknownProblem;
 
         const input_path = args_iter.next() orelse
