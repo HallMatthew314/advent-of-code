@@ -325,3 +325,84 @@ pub const day03 = struct {
         return squares;
     }
 };
+
+pub const day04 = struct {
+    // throws error or returns confirmed-safe input string
+    fn validateInput(text: []const u8) error{WrongInputFormat}![]const u8 {
+        const trimmed = mem.trim(u8, text, &std.ascii.whitespace);
+
+        if (trimmed.len == 0) return error.WrongInputFormat;
+
+        for (0..trimmed.len) |i| {
+            if (mem.findScalar(u8, "?roygbv", trimmed[i]) == null)
+                return error.WrongInputFormat;
+        }
+
+        return trimmed;
+    }
+
+    fn lettersMatch(x: u8, y: u8) bool {
+        return x == '?' or y == '?' or x == y;
+    }
+
+    pub fn findPattern(input: []const u8) usize {
+        for (1..input.len) |pattern_len| {
+            check_pattern: for (0..pattern_len) |pos| {
+                var i = pos + pattern_len;
+                var letter = input[pos];
+
+                while (i < input.len) {
+                    if (letter == '?') {
+                        letter = input[i];
+                    } else if (!lettersMatch(letter, input[i])) {
+                        break :check_pattern;
+                    }
+                    i += pattern_len;
+                }
+            } else {
+                return pattern_len;
+            }
+        }
+
+        return input.len;
+    }
+
+    pub fn part1(_: Allocator, io: Io, input: []const u8) AppError!void {
+        var it = mem.splitAny(u8, input, &std.ascii.whitespace);
+        var total: usize = 0;
+
+        while (it.next()) |line| {
+            if (line.len == 0) continue;
+            const barcode = try validateInput(line);
+            total += findPattern(barcode);
+        }
+
+        try printStdout(io, "Answer for 2026-04-1: {d}\n", .{total});
+    }
+
+    pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const prepped, const text_len = try prepInputP2(gpa, input);
+        defer gpa.free(prepped);
+
+        const answer = findPattern(prepped[0..text_len]);
+        try printStdout(io, "Answer for 2026-04-2: {d}\n", .{answer});
+    }
+
+    // returns concatenated text and text length
+    // (the rest of the slice is garbage)
+    fn prepInputP2(gpa: Allocator, input: []const u8) error{ OutOfMemory, WrongInputFormat }!struct { []u8, usize } {
+        const buf = try gpa.alloc(u8, input.len);
+        errdefer gpa.free(buf);
+        var cur: usize = 0;
+
+        var it = mem.splitAny(u8, input, &std.ascii.whitespace);
+        while (it.next()) |line| {
+            if (line.len == 0) continue; // whyyyyyy
+            const checked = try validateInput(line);
+            @memcpy(buf[cur .. cur + checked.len], checked);
+            cur += checked.len;
+        }
+        buf[cur] = '\n';
+        return .{ buf, cur };
+    }
+};

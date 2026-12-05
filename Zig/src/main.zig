@@ -76,6 +76,10 @@ fn lookupProblem(p_name: []const u8) ?Problem {
         return aoc2026.day03.part1;
     } else if (mem.eql(u8, "2026-03-2", p_name)) {
         return aoc2026.day03.part2;
+    } else if (mem.eql(u8, "2026-04-1", p_name)) {
+        return aoc2026.day04.part1;
+    } else if (mem.eql(u8, "2026-04-2", p_name)) {
+        return aoc2026.day04.part2;
     } else {
         return null;
     }
@@ -322,7 +326,30 @@ test "2026-03-2" {
     for (0..inputs.len) |i| {
         const parsed = try aoc2026.day03.parseInput(gpa, inputs[i]);
         defer gpa.free(parsed);
-        std.debug.print("test case index {d}\n", .{i});
         try testing.expectEqual(expected[i], aoc2026.day03.calcP2(parsed));
     }
+}
+
+test "2026-04-1" {
+    const table = [_]struct { []const u8, usize }{
+        .{ "rgbrgbrgbr", 3 },
+        .{ "?rv", 2 },
+        .{ "o??v???y", 5 },
+        .{ "??bg?v??", 4 },
+        .{ "??b????", 1 },
+        .{ "???", 1 },
+    };
+
+    for (0..table.len) |ti| {
+        std.debug.print("test case index {d}\n", .{ti});
+        const input, const expected = table[ti];
+        try testing.expectEqual(expected, aoc2026.day04.findPattern(input));
+    }
+}
+
+test "2026-04-2" {
+    //const gpa = testing.allocator;
+
+    const inp = "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r";
+    try testing.expectEqual(16, aoc2026.day04.findPattern(inp));
 }
