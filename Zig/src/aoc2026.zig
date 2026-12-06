@@ -406,3 +406,229 @@ pub const day04 = struct {
         return .{ buf, cur };
     }
 };
+
+pub const day05 = struct {
+    const ButtonAction = enum {
+        append,
+        mul,
+        div,
+        replace,
+        oct,
+        bksp,
+    };
+
+    const Button = union(ButtonAction) {
+        append: u64,
+        mul: u64,
+        div: u64,
+        replace: [2]u64,
+        oct: void,
+        bksp: void,
+
+        fn fromString(text: []const u8) error{WrongInputFormat}!Button {
+            if (text.len == 0 or text[0] != '[' or text[text.len - 1] != ']') {
+                return error.WrongInputFormat;
+            }
+
+            const label = text[1 .. text.len - 1];
+
+            if (mem.eql(u8, "oct", label)) {
+                return Button{ .oct = {} };
+            } else if (mem.eql(u8, "bksp", label)) {
+                return Button{ .bksp = {} };
+            } else if (label.len == 1 and std.ascii.isDigit(label[0])) {
+                return Button{ .append = label[0] - 48 };
+            } else if (label.len == 2 and std.ascii.isDigit(label[1])) {
+                const num: u64 = label[1] - 48; // prob needs intCast
+                if (label[0] == '*') {
+                    return Button{ .mul = num };
+                } else if (label[0] == '/') {
+                    if (label[1] == '0') {
+                        std.debug.print("input contains a divide-by-zero button\n", .{});
+                        return error.WrongInputFormat;
+                    }
+                    return Button{ .div = num };
+                } else {
+                    return error.WrongInputFormat;
+                }
+            } else if (label.len == 4 and mem.eql(u8, "->", label[1..3]) and std.ascii.isDigit(label[0]) and std.ascii.isDigit(label[3])) {
+                return Button{ .replace = .{ label[0] - 48, label[3] - 48 } };
+            } else {
+                return error.WrongInputFormat;
+            }
+        }
+    };
+
+    const Display = struct {
+        val: u64,
+
+        const fresh = Display{ .val = 0 };
+
+        fn pressButton(self: Display, button: Button) Display {
+            // can always be made bigger if need be
+            var buf: [32]u64 = @splat(0);
+
+            switch (button) {
+                .append => |d| {
+                    return Display{ .val = (self.val * 10) + d };
+                },
+                .mul => |n| {
+                    return Display{ .val = self.val * n };
+                },
+                .div => |n| {
+                    return Display{ .val = @divFloor(self.val, n) };
+                },
+                .replace => |ds| {
+                    const find = ds[0];
+                    const rep = ds[1];
+
+                    var old = self.val;
+                    var b: usize = 0;
+                    if (old == 0) b = 1;
+                    while (old > 0) {
+                        buf[b] = @mod(old, 10);
+                        b += 1;
+                        old = @divFloor(old, 10);
+                    }
+
+                    var new: u64 = 0;
+                    for (0..b) |diff| {
+                        new *= 10;
+                        const i = b - diff - 1;
+                        if (buf[i] == find) {
+                            new += rep;
+                        } else {
+                            new += buf[i];
+                        }
+                    }
+
+                    return Display{ .val = new };
+                },
+                .oct => {
+                    var b: usize = 0;
+                    var old = self.val;
+                    if (old == 0) b = 1;
+                    while (old > 0) {
+                        buf[b] = @mod(old, 8);
+                        b += 1;
+                        old = @divFloor(old, 8);
+                    }
+
+                    var new: u64 = 0;
+                    for (0..b) |diff| {
+                        new *= 10;
+                        const i = b - diff - 1;
+                        new += buf[i];
+                    }
+
+                    return Display{ .val = new };
+                },
+                .bksp => {
+                    return Display{ .val = @divFloor(self.val, 10) };
+                },
+            }
+        }
+    };
+
+    fn parseInput(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!ArrayList(Button) {
+        var buttons = ArrayList(Button).empty;
+        errdefer buttons.deinit(gpa);
+
+        var it = mem.splitAny(u8, input, &std.ascii.whitespace);
+        while (it.next()) |chunk| {
+            if (chunk.len == 0) continue;
+
+            const b = try Button.fromString(chunk);
+            try buttons.append(gpa, b);
+        }
+
+        return buttons;
+    }
+
+    pub fn calcP1(gpa: Allocator, input: []const u8) error{ OutOfMemory, WrongInputFormat }!u64 {
+        var buttons = try parseInput(gpa, input);
+        defer buttons.deinit(gpa);
+
+        var seen: AutoHashMap(u64, void) = .init(gpa);
+        defer seen.deinit();
+
+        const zero = Display{ .val = 0 };
+
+        // don't care lol
+        for (0..buttons.items.len) |i| {
+            const d1 = zero.pressButton(buttons.items[i]);
+            try seen.put(d1.val, {});
+
+            for (0..buttons.items.len) |j| {
+                const d2 = d1.pressButton(buttons.items[j]);
+                try seen.put(d2.val, {});
+
+                for (0..buttons.items.len) |k| {
+                    const d3 = d2.pressButton(buttons.items[k]);
+                    try seen.put(d3.val, {});
+                }
+            }
+        }
+
+        var total: u64 = 0;
+        var keys = seen.keyIterator();
+        while (keys.next()) |k| {
+            total += k.*;
+        }
+
+        return total;
+    }
+
+    pub fn calcP2(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!u64 {
+        var buttons = try parseInput(gpa, input);
+        defer buttons.deinit(gpa);
+
+        var seen: AutoHashMap(u64, void) = .init(gpa);
+        defer seen.deinit();
+        try seen.put(0, {});
+
+        var queue = ArrayList(u64).empty;
+        defer queue.deinit(gpa);
+        try queue.append(gpa, 0);
+
+        var q: usize = 0;
+        while (q < queue.items.len) {
+            const d = Display{ .val = queue.items[q] };
+
+            for (buttons.items) |b| {
+                const v = d.pressButton(b);
+
+                if (v.val < 10_000 and !seen.contains(v.val)) {
+                    try seen.put(v.val, {});
+                    try queue.append(gpa, v.val);
+                }
+            }
+
+            q += 1;
+        }
+
+        var total: u64 = 0;
+        var keys = seen.keyIterator();
+        while (keys.next()) |k| {
+            total += k.*;
+        }
+
+        return total;
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP1(gpa, input);
+        try printStdout(io, "Answer for 2026-05-1: {d}\n", .{answer});
+    }
+
+    pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP2(gpa, input);
+        try printStdout(io, "Answer for 2026-05-2: {d}\n", .{answer});
+    }
+};

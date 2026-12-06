@@ -65,6 +65,8 @@ const PROBLEM_TABLE = std.StaticStringMap(Problem).initComptime(.{
     .{ "2026-03-2", aoc2026.day03.part2 },
     .{ "2026-04-1", aoc2026.day04.part1 },
     .{ "2026-04-2", aoc2026.day04.part2 },
+    .{ "2026-05-1", aoc2026.day05.part1 },
+    .{ "2026-05-2", aoc2026.day05.part2 },
 });
 
 const Settings = struct {
@@ -323,15 +325,27 @@ test "2026-04-1" {
     };
 
     for (0..table.len) |ti| {
-        std.debug.print("test case index {d}\n", .{ti});
+        //std.debug.print("test case index {d}\n", .{ti});
         const input, const expected = table[ti];
         try testing.expectEqual(expected, aoc2026.day04.findPattern(input));
     }
 }
 
 test "2026-04-2" {
-    //const gpa = testing.allocator;
-
     const inp = "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r";
     try testing.expectEqual(16, aoc2026.day04.findPattern(inp));
+}
+
+test "2026-05-1" {
+    const gpa = testing.allocator;
+    const inp = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+    const actual = try aoc2026.day05.calcP1(gpa, inp);
+    try testing.expectEqual(4268, actual);
+}
+
+test "2026-05-2" {
+    const gpa = testing.allocator;
+    const inp = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+    const actual = try aoc2026.day05.calcP2(gpa, inp);
+    try testing.expectEqual(35332647, actual);
 }
