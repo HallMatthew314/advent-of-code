@@ -67,6 +67,8 @@ const PROBLEM_TABLE = std.StaticStringMap(Problem).initComptime(.{
     .{ "2026-04-2", aoc2026.day04.part2 },
     .{ "2026-05-1", aoc2026.day05.part1 },
     .{ "2026-05-2", aoc2026.day05.part2 },
+    .{ "2026-07-1", aoc2026.day07.part1 },
+    .{ "2026-07-2", aoc2026.day07.part2 },
 });
 
 const Settings = struct {
@@ -375,4 +377,25 @@ test "2026-06-1" {
     try testing.expectEqual(9, graph.count());
 
     _ = try aoc2026.day06.calcP1(gpa, graph);
+}
+
+test "2026-07-1" {
+    const gpa = testing.allocator;
+    const input =
+        \\A is at 10606,13707
+        \\B is +17,-161 from A
+        \\C is -91,+60 from D
+        \\E is at 10379,13888
+        \\G is +0,-0 from H
+        \\SHOVEL is between F and C
+        \\F is at 9960,13817
+        \\D is between E and B
+    ;
+
+    var locations = try aoc2026.day07.parseInput(gpa, input);
+    defer locations.deinit();
+    const solution = try aoc2026.day07.calcP1(locations);
+
+    try testing.expectEqual(10185, solution.x);
+    try testing.expectEqual(13797, solution.y);
 }

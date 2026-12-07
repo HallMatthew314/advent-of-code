@@ -5,6 +5,7 @@ const Allocator = mem.Allocator;
 const ArrayList = std.ArrayList;
 const AutoHashMap = std.hash_map.AutoHashMap;
 const fmt = std.fmt;
+const StringHashMap = std.hash_map.StringHashMap;
 
 const root = @import("root");
 const AppError = root.AppError;
@@ -766,5 +767,170 @@ pub const day06 = struct {
         }
 
         return 0;
+    }
+};
+
+pub const day07 = struct {
+    const Point = struct {
+        x: i64,
+        y: i64,
+
+        fn fromString(s: []const u8) error{WrongInputFormat}!Point {
+            //std.debug.print("parsing Point from string '{s}'\n", .{s});
+            const i_comma = mem.findScalar(u8, s, ',') orelse return error.WrongInputFormat;
+
+            const x = if (fmt.parseInt(i64, s[0..i_comma], 10)) |n|
+                n
+            else |_|
+                return error.WrongInputFormat;
+
+            const y = if (fmt.parseInt(i64, s[i_comma + 1 ..], 10)) |n|
+                n
+            else |_|
+                return error.WrongInputFormat;
+
+            return .{ .x = x, .y = y };
+        }
+
+        fn plus(self: Point, other: Point) Point {
+            return .{
+                .x = self.x + other.x,
+                .y = self.y + other.y,
+            };
+        }
+
+        fn midpoint(self: Point, other: Point) Point {
+            return .{
+                .x = @divFloor(self.x + other.x, 2),
+                .y = @divFloor(self.y + other.y, 2),
+            };
+        }
+
+        fn negate(self: Point) Point {
+            return .{
+                .x = -self.x,
+                .y = -self.y,
+            };
+        }
+    };
+
+    const LocationType = enum {
+        here,
+        relative,
+        between,
+    };
+
+    const Location = union(LocationType) {
+        here: Point,
+        relative: struct { []const u8, Point },
+        between: struct { []const u8, []const u8 },
+    };
+
+    // expects line to be non-empty
+    fn parseLine(
+        line: []const u8,
+    ) error{WrongInputFormat}!struct { []const u8, Location } {
+        //std.debug.print("parsing line '{s}'\n", .{line});
+        var chunks = mem.splitAny(u8, line, &std.ascii.whitespace);
+        const point_name = chunks.next() orelse return error.WrongInputFormat;
+
+        // "is"
+        _ = chunks.next() orelse return error.WrongInputFormat;
+
+        const decider = chunks.next() orelse return error.WrongInputFormat;
+
+        if (mem.eql(u8, "at", decider)) {
+            //std.debug.print("determined 'here' location\n", .{});
+            const loc_string = chunks.next() orelse return error.WrongInputFormat;
+            const p = try Point.fromString(loc_string);
+
+            return .{ point_name, Location{ .here = p } };
+        } else if (mem.eql(u8, "between", decider)) {
+            //std.debug.print("determined 'between' location\n", .{});
+            const p1 = chunks.next() orelse return error.WrongInputFormat;
+            _ = chunks.next() orelse return error.WrongInputFormat; // "and"
+            const p2 = chunks.next() orelse return error.WrongInputFormat;
+
+            return .{ point_name, Location{ .between = .{ p1, p2 } } };
+        } else {
+            //std.debug.print("determined 'relative' location\n", .{});
+            const dist = try Point.fromString(decider);
+            _ = chunks.next() orelse return error.WrongInputFormat; // "from"
+            const other = chunks.next() orelse return error.WrongInputFormat;
+
+            return if (mem.eql(u8, other, "X"))
+                // prankd
+                .{ other, Location{ .relative = .{ point_name, dist.negate() } } }
+            else
+                .{ point_name, Location{ .relative = .{ other, dist } } };
+        }
+    }
+
+    pub fn parseInput(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!StringHashMap(Location) {
+        var locations: StringHashMap(Location) = .init(gpa);
+        errdefer locations.deinit();
+
+        var lines = mem.splitAny(u8, input, "\r\n");
+        while (lines.next()) |line| {
+            if (line.len == 0) continue;
+            const name, const loc = try parseLine(line);
+            try locations.put(name, loc);
+        }
+
+        return locations;
+    }
+
+    fn findPoint(
+        name: []const u8,
+        locations: StringHashMap(Location),
+    ) error{WrongInputFormat}!Point {
+        std.debug.print("looking up point '{s}'\n", .{name});
+        const loc = locations.get(name) orelse return error.WrongInputFormat;
+
+        switch (loc) {
+            .here => |p| {
+                return p;
+            },
+            .relative => |s| {
+                const other, const diff = s;
+                const p_other = try findPoint(other, locations);
+                return p_other.plus(diff);
+            },
+            .between => |s| {
+                const a, const b = s;
+                const p_a = try findPoint(a, locations);
+                const p_b = try findPoint(b, locations);
+                return p_a.midpoint(p_b);
+            },
+        }
+    }
+
+    pub fn calcP1(locations: StringHashMap(Location)) error{WrongInputFormat}!Point {
+        return findPoint("SHOVEL", locations);
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        var locations = try parseInput(gpa, input);
+        defer locations.deinit();
+
+        const answer = try calcP1(locations);
+        try printStdout(io, "Answer for 2026-07-1: {d},{d}\n", .{ answer.x, answer.y });
+    }
+
+    pub fn calcP2(locations: StringHashMap(Location)) error{WrongInputFormat}!Point {
+        return findPoint("X", locations);
+    }
+
+    pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        std.debug.print("WARNING: this problem is currently broken\n", .{});
+        var locations = try parseInput(gpa, input);
+        defer locations.deinit();
+        std.debug.print("parsing succeeded\n", .{});
+
+        const answer = try calcP2(locations);
+        try printStdout(io, "Answer for 2026-07-2: {d},{d}\n", .{ answer.x, answer.y });
     }
 };
