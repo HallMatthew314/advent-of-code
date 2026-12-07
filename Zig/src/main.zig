@@ -349,3 +349,30 @@ test "2026-05-2" {
     const actual = try aoc2026.day05.calcP2(gpa, inp);
     try testing.expectEqual(35332647, actual);
 }
+
+test "2026-06-1" {
+    const gpa = testing.allocator;
+    const input =
+        \\7-8
+        \\6-9,8
+        \\1-4,6
+        \\5-7,6,2
+        \\9-2,4
+        \\3-1
+        \\8-3
+    ;
+
+    var graph = try aoc2026.day06.parseInput(gpa, input);
+    defer graph.deinit();
+
+    var edges: usize = 0;
+    var values = graph.valueIterator();
+    while (values.next()) |nbrs| {
+        edges += nbrs.len;
+    }
+    // each edge has two instances in the graph structure
+    try testing.expectEqual(12 * 2, edges);
+    try testing.expectEqual(9, graph.count());
+
+    _ = try aoc2026.day06.calcP1(gpa, graph);
+}

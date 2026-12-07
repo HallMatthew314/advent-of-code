@@ -632,3 +632,139 @@ pub const day05 = struct {
         try printStdout(io, "Answer for 2026-05-2: {d}\n", .{answer});
     }
 };
+
+pub const day06 = struct {
+    const Neighbors = struct {
+        vals: [4]usize = @splat(0),
+        len: usize = 0,
+
+        fn initWithFirstVal(n: usize) Neighbors {
+            var self = Neighbors{};
+            self.add(n);
+            return self;
+        }
+
+        // assumes vals will never overflow
+        fn add(self: *Neighbors, new: usize) void {
+            self.vals[self.len] = new;
+            self.len += 1;
+        }
+
+        fn asSlice(self: Neighbors) []const usize {
+            return self.vals[0..self.len];
+        }
+
+        fn has(self: Neighbors, needle: usize) bool {
+            return mem.findScalar(u8, self.asSlice(), needle) != null;
+        }
+    };
+
+    const Graph = AutoHashMap(usize, Neighbors);
+
+    pub fn parseInput(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!Graph {
+        var graph: Graph = .init(gpa);
+        errdefer graph.deinit();
+
+        var it = mem.splitAny(u8, input, &std.ascii.whitespace);
+        while (it.next()) |line| {
+            if (line.len == 0) continue;
+
+            const idash = mem.findScalar(u8, line, '-') orelse return error.WrongInputFormat;
+            const left_num = if (fmt.parseInt(usize, line[0..idash], 10)) |n|
+                n
+            else |_| // ParseIntError
+                return error.WrongInputFormat;
+
+            var rest = mem.splitScalar(u8, line[idash + 1 ..], ',');
+            while (rest.next()) |other_s| {
+                if (other_s.len == 0) continue;
+                const other = if (fmt.parseInt(usize, other_s, 10)) |n|
+                    n
+                else |_|
+                    return error.WrongInputFormat;
+
+                if (graph.getPtr(left_num)) |nbrs| {
+                    nbrs.*.add(other);
+                } else {
+                    const nbrs = Neighbors.initWithFirstVal(other);
+                    try graph.put(left_num, nbrs);
+                }
+
+                if (graph.getPtr(other)) |nbrs| {
+                    nbrs.*.add(left_num);
+                } else {
+                    const nbrs = Neighbors.initWithFirstVal(left_num);
+                    try graph.put(other, nbrs);
+                }
+            }
+        }
+
+        return graph;
+    }
+
+    pub fn calcP1(
+        gpa: Allocator,
+        graph: Graph,
+    ) error{ OutOfMemory, WrongInputFormat }!usize {
+        std.debug.print("using this graph: {any}\n", .{graph});
+        var corners: [4]usize = undefined;
+        var nodes = graph.keyIterator();
+        find_corners: for (0..corners.len) |c| {
+            while (nodes.next()) |k| {
+                const nbrs = graph.get(k.*).?;
+                if (nbrs.len == 2) {
+                    corners[c] = k.*;
+                    if (c == 3) {
+                        break :find_corners;
+                    } else {
+                        continue :find_corners;
+                    }
+                }
+            } else {
+                std.debug.print("not enough corners\n", .{});
+                return error.WrongInputFormat;
+            }
+        }
+        std.debug.print("found corners: {any}\n", .{&corners});
+
+        var outer_edges = ArrayList(usize).empty;
+        defer outer_edges.deinit(gpa);
+
+        var seen: AutoHashMap(usize, void) = .init(gpa);
+        defer seen.deinit();
+
+        for (corners) |c| {
+            try seen.put(c, {});
+            const nbrs = graph.get(c).?;
+            std.debug.print("corner {d} has neighbors {any}\n", .{ c, nbrs.asSlice() });
+            for (nbrs.asSlice()) |n| {
+                if (mem.findScalar(usize, outer_edges.items, n) == null)
+                    try outer_edges.append(gpa, n);
+            }
+        }
+
+        std.debug.print("found initial edges: {any}\n", .{outer_edges.items});
+
+        var o: usize = 0;
+        while (o < outer_edges.items.len) {
+            const e = outer_edges.items[o];
+
+            if (!seen.contains(e)) {
+                try seen.put(e, {});
+                const nbrs = graph.get(e).?;
+                for (nbrs.asSlice()) |n| {
+                    std.debug.print("trying n={d}\n", .{n});
+                    if (!seen.contains(n) and graph.get(n).?.len == 3) {
+                        try outer_edges.append(gpa, n);
+                    }
+                }
+            }
+            o += 1;
+        }
+
+        return 0;
+    }
+};
