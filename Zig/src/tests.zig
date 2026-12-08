@@ -33,6 +33,38 @@ test "2015-01-2" {
     try testing.expectEqual(5, aoc2015.day01.calcP2("()())"));
 }
 
+// examples for 2015-02 aren't good for tests
+
+test "2015-03-1" {
+    const table = [_]struct { []const u8, usize }{
+        .{ ">", 2 },
+        .{ "^>v<", 4 },
+        .{ "^v^v^v^v^v", 2 },
+    };
+
+    const gpa = testing.allocator;
+    for (table) |tr| {
+        const input, const expected = tr;
+        const actual = try aoc2015.day03.calcP1(gpa, input);
+        try testing.expectEqual(actual, expected);
+    }
+}
+
+test "2015-03-2" {
+    const table = [_]struct { []const u8, usize }{
+        .{ "^v", 3 },
+        .{ "^>v<", 3 },
+        .{ "^v^v^v^v^v", 11 },
+    };
+
+    const gpa = testing.allocator;
+    for (table) |tr| {
+        const input, const expected = tr;
+        const actual = try aoc2015.day03.calcP2(gpa, input);
+        try testing.expectEqual(actual, expected);
+    }
+}
+
 const TEST_INPUT202601 = [_]i64{
     57,
     57,

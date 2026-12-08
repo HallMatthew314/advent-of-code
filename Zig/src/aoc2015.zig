@@ -4,10 +4,12 @@ const mem = std.mem;
 const Allocator = mem.Allocator;
 const ArrayList = std.ArrayList;
 const fmt = std.fmt;
+const AutoHashMap = std.AutoHashMap;
 
 const root = @import("root");
 const AppError = root.AppError;
 const printStdout = root.printStdout;
+const common = @import("common.zig");
 
 pub const day01 = struct {
     pub fn part1(_: Allocator, io: Io, input: []const u8) AppError!void {
@@ -157,4 +159,73 @@ pub const day02 = struct {
     }
 };
 
-pub const day03 = struct {};
+pub const day03 = struct {
+    const Point = common.Point(i64);
+    const Grid = AutoHashMap(Point, void);
+
+    pub fn calcP1(gpa: Allocator, input: []const u8) error{OutOfMemory}!usize {
+        var grid = Grid.init(gpa);
+        defer grid.deinit();
+        var loc = Point.origin;
+
+        try grid.put(loc, {});
+
+        for (0..input.len) |i| {
+            const v = switch (input[i]) {
+                '^' => Point{ .x = 0, .y = -1 },
+                'v' => Point{ .x = 0, .y = 1 },
+                '<' => Point{ .x = -1, .y = 0 },
+                '>' => Point{ .x = 1, .y = 0 },
+                else => continue,
+            };
+            loc = loc.add(v);
+            try grid.put(loc, {});
+        }
+
+        return grid.count();
+    }
+
+    pub fn calcP2(gpa: Allocator, input: []const u8) error{OutOfMemory}!usize {
+        var grid = Grid.init(gpa);
+        defer grid.deinit();
+
+        var santa = Point.origin;
+        var robot = Point.origin;
+
+        try grid.put(Point.origin, {});
+
+        var santas_turn = true;
+
+        for (0..input.len) |i| {
+            const v = switch (input[i]) {
+                '^' => Point{ .x = 0, .y = -1 },
+                'v' => Point{ .x = 0, .y = 1 },
+                '<' => Point{ .x = -1, .y = 0 },
+                '>' => Point{ .x = 1, .y = 0 },
+                else => continue,
+            };
+
+            if (santas_turn) {
+                santa = santa.add(v);
+                try grid.put(santa, {});
+                santas_turn = false;
+            } else {
+                robot = robot.add(v);
+                try grid.put(robot, {});
+                santas_turn = true;
+            }
+        }
+
+        return grid.count();
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP1(gpa, input);
+        try printStdout(io, "Answer for 2015-03-1: {d}\n", .{answer});
+    }
+
+    pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP2(gpa, input);
+        try printStdout(io, "Answer for 2015-03-2: {d}\n", .{answer});
+    }
+};
