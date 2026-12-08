@@ -293,3 +293,17 @@ test "2026-07-1" {
     try testing.expectEqual(10185, solution.x);
     try testing.expectEqual(13797, solution.y);
 }
+
+test "2026-08-1" {
+    const gpa = testing.allocator;
+    const params = aoc2026.day08.Params{
+        .seed = "abcde",
+        .pass_start = 60,
+        .pass_len = 8,
+    };
+
+    const actual = try aoc2026.day08.calcP1(gpa, params);
+    defer gpa.free(actual);
+
+    try testing.expectEqualSlices(u8, actual, "dceacbed");
+}

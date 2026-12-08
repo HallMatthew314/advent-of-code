@@ -912,3 +912,70 @@ pub const day07 = struct {
         try printStdout(io, "Answer for 2026-07-2: {d},{d}\n", .{ answer.x, answer.y });
     }
 };
+
+pub const day08 = struct {
+    pub const Params = struct {
+        seed: []const u8,
+        pass_start: usize,
+        pass_len: usize,
+
+        fn parse(input: []const u8) error{WrongInputFormat}!Params {
+            var it = mem.splitAny(u8, input, &std.ascii.whitespace);
+            _ = it.next() orelse return error.WrongInputFormat;
+            const seed = it.next() orelse return error.WrongInputFormat;
+            _ = it.next() orelse return error.WrongInputFormat;
+            _ = it.next() orelse return error.WrongInputFormat;
+            const start_s = it.next() orelse return error.WrongInputFormat;
+            _ = it.next() orelse return error.WrongInputFormat;
+            _ = it.next() orelse return error.WrongInputFormat;
+            const len_s = it.next() orelse return error.WrongInputFormat;
+
+            const start = if (fmt.parseInt(usize, start_s, 10)) |n| n else |_| return error.WrongInputFormat;
+            const len = if (fmt.parseInt(usize, len_s, 10)) |n| n else |_| return error.WrongInputFormat;
+
+            return Params{
+                .seed = seed,
+                .pass_start = start,
+                .pass_len = len,
+            };
+        }
+
+        fn calcWorkingBufferSize(self: Params) usize {
+            return 2 * (self.pass_start + self.pass_len);
+        }
+    };
+
+    pub fn calcP1(gpa: Allocator, params: Params) error{OutOfMemory}![]u8 {
+        const answer_buf = try gpa.alloc(u8, params.pass_len);
+        errdefer gpa.free(answer_buf);
+
+        const buf = try gpa.alloc(u8, params.calcWorkingBufferSize());
+        defer gpa.free(buf);
+
+        @memcpy(buf[0..params.seed.len], params.seed);
+        var cur: usize = params.seed.len;
+        var n: usize = 1;
+        const stop = @divFloor(buf.len, 2);
+
+        while (cur < stop) {
+            const step_end = 2 * n - 1;
+            for (1..n + 1) |d| {
+                buf[cur] = buf[step_end - d];
+                cur += 1;
+            }
+            n += 1;
+        }
+
+        const ans_start = params.pass_start - 1;
+        const ans_end = ans_start + params.pass_len;
+        @memcpy(answer_buf, buf[ans_start..ans_end]);
+        return answer_buf;
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const params = try Params.parse(input);
+        const answer = try calcP1(gpa, params);
+        defer gpa.free(answer);
+        try printStdout(io, "Answer for 2026-08-1: '{s}'\n", .{answer});
+    }
+};
