@@ -6,6 +6,7 @@ const process = std.process;
 const Init = process.Init;
 const Io = std.Io;
 
+pub const common = @import("common.zig");
 const aoc2015 = @import("aoc2015.zig");
 const aoc2026 = @import("aoc2026.zig");
 

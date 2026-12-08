@@ -1,0 +1,78 @@
+pub fn Point(comptime T: type) type {
+    const is_float = switch (@typeInfo(T)) {
+        .int => false,
+        .float => true,
+        else => @compileError("Point struct only supports int and float types"),
+    };
+
+    return struct {
+        x: T,
+        y: T,
+
+        const Self = @This();
+        const IS_FLOAT = is_float;
+
+        pub const origin = Self{
+            .x = if (IS_FLOAT) 0.0 else 0,
+            .y = if (IS_FLOAT) 0.0 else 0,
+        };
+
+        pub fn bumpX(self: Self, dx: T) Self {
+            return Self{
+                .x = self.x + dx,
+                .y = self.y,
+            };
+        }
+
+        pub fn bumpY(self: Self, dy: T) Self {
+            return Self{
+                .x = self.x,
+                .y = self.y + dy,
+            };
+        }
+
+        pub fn add(self: Self, other: Self) Self {
+            return Self{
+                .x = self.x + other.x,
+                .y = self.y + other.y,
+            };
+        }
+
+        pub fn sub(self: Self, other: Self) Self {
+            return Self{
+                .x = self.x - other.x,
+                .y = self.y - other.y,
+            };
+        }
+
+        pub fn multScalar(self: Self, c: T) Self {
+            return Self{
+                .x = self.x * c,
+                .y = self.y * c,
+            };
+        }
+
+        pub fn midpointBetween(self: Self, other: Self) Self {
+            return if (IS_FLOAT)
+                Self{
+                    .x = @divExact(self.x + other.x, 2),
+                    .y = @divExact(self.y + other.y, 2),
+                }
+            else
+                Self{
+                    .x = @divFloor(self.x + other.x, 2),
+                    .y = @divFloor(self.y + other.y, 2),
+                };
+        }
+
+        pub fn reflectAcross(self: Self, other: Self) Self {
+            const diff = self.sub(other);
+            const ref = Self{ .x = -diff.x, .y = -diff.y };
+            return ref.add(other);
+        }
+
+        pub fn negate(self: Self) Self {
+            return self.reflectAcross(Self.origin);
+        }
+    };
+}

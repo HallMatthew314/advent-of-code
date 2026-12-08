@@ -156,3 +156,5 @@ pub const day02 = struct {
         try printStdout(io, "Answer for 2015-02-2: {d}\n", .{answer});
     }
 };
+
+pub const day03 = struct {};

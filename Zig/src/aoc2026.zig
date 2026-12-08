@@ -8,6 +8,7 @@ const fmt = std.fmt;
 const StringHashMap = std.hash_map.StringHashMap;
 
 const root = @import("root");
+const common = @import("common.zig");
 const AppError = root.AppError;
 const printStdout = root.printStdout;
 
@@ -771,48 +772,25 @@ pub const day06 = struct {
 };
 
 pub const day07 = struct {
-    const Point = struct {
-        x: i64,
-        y: i64,
+    //const Point = root.common.Point(i64);
+    const Point = common.Point(i64);
 
-        fn fromString(s: []const u8) error{WrongInputFormat}!Point {
-            //std.debug.print("parsing Point from string '{s}'\n", .{s});
-            const i_comma = mem.findScalar(u8, s, ',') orelse return error.WrongInputFormat;
+    fn pointFromString(s: []const u8) error{WrongInputFormat}!Point {
+        //std.debug.print("parsing Point from string '{s}'\n", .{s});
+        const i_comma = mem.findScalar(u8, s, ',') orelse return error.WrongInputFormat;
 
-            const x = if (fmt.parseInt(i64, s[0..i_comma], 10)) |n|
-                n
-            else |_|
-                return error.WrongInputFormat;
+        const x = if (fmt.parseInt(i64, s[0..i_comma], 10)) |n|
+            n
+        else |_|
+            return error.WrongInputFormat;
 
-            const y = if (fmt.parseInt(i64, s[i_comma + 1 ..], 10)) |n|
-                n
-            else |_|
-                return error.WrongInputFormat;
+        const y = if (fmt.parseInt(i64, s[i_comma + 1 ..], 10)) |n|
+            n
+        else |_|
+            return error.WrongInputFormat;
 
-            return .{ .x = x, .y = y };
-        }
-
-        fn plus(self: Point, other: Point) Point {
-            return .{
-                .x = self.x + other.x,
-                .y = self.y + other.y,
-            };
-        }
-
-        fn midpoint(self: Point, other: Point) Point {
-            return .{
-                .x = @divFloor(self.x + other.x, 2),
-                .y = @divFloor(self.y + other.y, 2),
-            };
-        }
-
-        fn negate(self: Point) Point {
-            return .{
-                .x = -self.x,
-                .y = -self.y,
-            };
-        }
-    };
+        return Point{ .x = x, .y = y };
+    }
 
     const LocationType = enum {
         here,
@@ -842,7 +820,7 @@ pub const day07 = struct {
         if (mem.eql(u8, "at", decider)) {
             //std.debug.print("determined 'here' location\n", .{});
             const loc_string = chunks.next() orelse return error.WrongInputFormat;
-            const p = try Point.fromString(loc_string);
+            const p = try pointFromString(loc_string);
 
             return .{ point_name, Location{ .here = p } };
         } else if (mem.eql(u8, "between", decider)) {
@@ -854,7 +832,7 @@ pub const day07 = struct {
             return .{ point_name, Location{ .between = .{ p1, p2 } } };
         } else {
             //std.debug.print("determined 'relative' location\n", .{});
-            const dist = try Point.fromString(decider);
+            const dist = try pointFromString(decider);
             _ = chunks.next() orelse return error.WrongInputFormat; // "from"
             const other = chunks.next() orelse return error.WrongInputFormat;
 
@@ -887,7 +865,7 @@ pub const day07 = struct {
         name: []const u8,
         locations: StringHashMap(Location),
     ) error{WrongInputFormat}!Point {
-        std.debug.print("looking up point '{s}'\n", .{name});
+        //std.debug.print("looking up point '{s}'\n", .{name});
         const loc = locations.get(name) orelse return error.WrongInputFormat;
 
         switch (loc) {
@@ -897,13 +875,13 @@ pub const day07 = struct {
             .relative => |s| {
                 const other, const diff = s;
                 const p_other = try findPoint(other, locations);
-                return p_other.plus(diff);
+                return p_other.add(diff);
             },
             .between => |s| {
                 const a, const b = s;
                 const p_a = try findPoint(a, locations);
                 const p_b = try findPoint(b, locations);
-                return p_a.midpoint(p_b);
+                return p_a.midpointBetween(p_b);
             },
         }
     }
