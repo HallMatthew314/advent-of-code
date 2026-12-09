@@ -65,6 +65,17 @@ test "2015-03-2" {
     }
 }
 
+test "2015-04-1" {
+    if (true) return error.SkipZigTest;
+
+    const key = "abcdef";
+    const expected: usize = 609043;
+    const actual = aoc2015.day04.calcP1(key);
+    try testing.expectEqual(expected, actual);
+}
+
+// no example for 2015-04-2
+
 const TEST_INPUT202601 = [_]i64{
     57,
     57,

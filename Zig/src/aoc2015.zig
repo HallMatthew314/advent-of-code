@@ -5,6 +5,7 @@ const Allocator = mem.Allocator;
 const ArrayList = std.ArrayList;
 const fmt = std.fmt;
 const AutoHashMap = std.AutoHashMap;
+const Md5 = std.crypto.hash.Md5;
 
 const root = @import("root");
 const AppError = root.AppError;
@@ -227,5 +228,66 @@ pub const day03 = struct {
     pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
         const answer = try calcP2(gpa, input);
         try printStdout(io, "Answer for 2015-03-2: {d}\n", .{answer});
+    }
+};
+
+pub const day04 = struct {
+    pub fn calcP1(key: []const u8) usize {
+        return search(key, 5);
+    }
+
+    pub fn calcP2(key: []const u8) usize {
+        return search(key, 6);
+    }
+
+    fn startsWithNZeroes(buf: []const u8, n: usize) bool {
+        const half = @divFloor(n, 2);
+        const even = @mod(n, 2) == 0;
+
+        if (!mem.containsAtLeastScalar(u8, buf[0..half], 0, half)) return false;
+
+        return even or (buf[half] < 0x10);
+    }
+
+    fn search(key: []const u8, n_zeroes: usize) usize {
+        var buf: [32]u8 = @splat(0);
+        @memcpy(buf[0..key.len], key);
+        var n: usize = 1;
+        const nul = [_]u8{0};
+
+        std.debug.print("now frying your cpu (mining advent coin)\n", .{});
+        std.debug.print("searching for digest starting with '{d} zeroes'\n", .{n_zeroes});
+
+        while (true) {
+            if (@mod(n, 50_000) == 0) {
+                std.debug.print("info: n={d}\n", .{n});
+            }
+
+            if (mem.print(buf[key.len..], "{d}", .{n})) |_| {
+                // all good
+            } else |_| @panic("n grew too large for the buffer");
+
+            const input = mem.trimEnd(u8, &buf, &nul);
+            const digest = Md5.hashResult(input);
+
+            if (startsWithNZeroes(&digest, n_zeroes)) {
+                //std.debug.print("found: [{any}]\n", .{digest});
+                return n;
+            }
+
+            n += 1;
+        }
+    }
+
+    pub fn part1(_: Allocator, io: Io, input: []const u8) AppError!void {
+        const key = mem.trim(u8, input, &std.ascii.whitespace);
+        const answer = calcP1(key);
+        try printStdout(io, "Answer for 2015-04-1: {d}\n", .{answer});
+    }
+
+    pub fn part2(_: Allocator, io: Io, input: []const u8) AppError!void {
+        const key = mem.trim(u8, input, &std.ascii.whitespace);
+        const answer = calcP2(key);
+        try printStdout(io, "Answer for 2015-04-2: {d}\n", .{answer});
     }
 };
