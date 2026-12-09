@@ -1017,6 +1017,65 @@ pub const day09 = struct {
                 else => null,
             };
         }
+
+        const BIT_U = 0b1000;
+        const BIT_D = 0b0100;
+        const BIT_L = 0b0010;
+        const BIT_R = 0b0001;
+
+        fn fromByte(b: u8) ?Trace {
+            return switch (b) {
+                //0b0000 => .obstruction,
+                0b0011 => .horizontal,
+                0b1100 => .vertical,
+                0b1010 => .tl,
+                0b1001 => .tr,
+                0b0110 => .bl,
+                0b0101 => .br,
+                else => null,
+            };
+        }
+
+        fn printTime(self: Trace) usize {
+            return switch (self) {
+                .obstruction, .damaged => 0,
+                .vertical => 2,
+                .horizontal => 3,
+                .br => 5,
+                .bl => 7,
+                .tr => 11,
+                .tl => 13,
+            };
+        }
+
+        // could this trace connect to the trace below it?
+        fn acceptsBelow(self: Trace) bool {
+            return switch (self) {
+                .obstruction, .horizontal, .tl, .tr => false,
+                .damaged, .vertical, .bl, .br => true,
+            };
+        }
+
+        fn acceptsAbove(self: Trace) bool {
+            return switch (self) {
+                .obstruction, .horizontal, .bl, .br => false,
+                .damaged, .vertical, .tl, .tr => true,
+            };
+        }
+
+        fn acceptsLeft(self: Trace) bool {
+            return switch (self) {
+                .obstruction, .vertical, .tr, .br => false,
+                .damaged, .horizontal, .tl, .bl => true,
+            };
+        }
+
+        fn acceptsRight(self: Trace) bool {
+            return switch (self) {
+                .obstruction, .vertical, .tl, .bl => false,
+                .damaged, .horizontal, .tr, .br => true,
+            };
+        }
     };
 
     pub const Board = struct {
@@ -1066,10 +1125,117 @@ pub const day09 = struct {
 
             return board;
         }
+
+        pub fn debugPrettyPrint(self: Board) void {
+            std.debug.print("Board:\n", .{});
+            var buf: [256]u8 = undefined;
+            for (self.rows) |row| {
+                for (0..row.len) |i| {
+                    buf[i] = row[i].toChar();
+                }
+
+                std.debug.print("{s}\n", .{buf[0..row.len]});
+            }
+        }
+
+        pub fn calcPrintTime(self: Board) usize {
+            var time: usize = 0;
+
+            for (0..self.rows.len) |r| {
+                for (0..self.rows[r].len) |c| {
+                    const f = 1 + r + (1000 * c);
+                    time += self.rows[r][c].printTime() * f;
+                }
+            }
+
+            return time;
+        }
+
+        // calculates what a given cell should be given its neighbors
+        // returns null if not enough information
+        pub fn checkTrace(self: Board, r: usize, c: usize) ?Trace {
+            var bits: u8 = 0;
+
+            if (r > 0 and self.rows[r - 1][c].acceptsBelow())
+                bits ^= Trace.BIT_U;
+            if (r < self.rows.len - 1 and self.rows[r + 1][c].acceptsAbove())
+                bits ^= Trace.BIT_D;
+            if (c > 0 and self.rows[r][c - 1].acceptsRight())
+                bits ^= Trace.BIT_L;
+            if (c < self.rows.len - 1 and self.rows[r][c + 1].acceptsLeft())
+                bits ^= Trace.BIT_R;
+
+            if (Trace.fromByte(bits)) |t| return t;
+
+            if (bits & Trace.BIT_U != 0 and self.rows[r - 1][c] == .damaged)
+                bits ^= Trace.BIT_U;
+            if (bits & Trace.BIT_D != 0 and self.rows[r + 1][c] == .damaged)
+                bits ^= Trace.BIT_D;
+            if (bits & Trace.BIT_L != 0 and self.rows[r][c - 1] == .damaged)
+                bits ^= Trace.BIT_L;
+            if (bits & Trace.BIT_R != 0 and self.rows[r][c + 1] == .damaged)
+                bits ^= Trace.BIT_R;
+
+            return Trace.fromByte(bits);
+        }
     };
 
-    pub fn calcP1(board: Board) usize {
-        std.debug.print("board should be {d} tall and {d} across\n", .{ board.rows.len, board.rows[0].len });
-        return 0;
+    const Point = common.Point(usize);
+
+    pub fn calcP1(gpa: Allocator, board: Board) Allocator.Error!usize {
+        //std.debug.print("board should be {d} tall and {d} across\n", .{ board.rows.len, board.rows[0].len });
+
+        //board.debugPrettyPrint();
+        //std.debug.print("^^Starting board^^\n", .{});
+        var updates_made = false;
+        var queue = ArrayList(Point).empty;
+        defer queue.deinit(gpa);
+
+        for (0..board.rows.len) |r| {
+            for (0..board.rows[r].len) |c| {
+                if (board.rows[r][c] != .damaged) continue;
+
+                if (board.checkTrace(r, c)) |t| {
+                    board.rows[r][c] = t;
+                    updates_made = true;
+                } else {
+                    try queue.append(gpa, Point{ .x = c, .y = r });
+                }
+            }
+        }
+
+        //board.debugPrettyPrint();
+        var q: usize = 0;
+        while (updates_made) {
+            //std.debug.print("checking queue at len={d}\n", .{queue.items.len});
+            updates_made = false;
+
+            const queue_end = queue.items.len;
+            while (q < queue_end) {
+                const r = queue.items[q].y;
+                const c = queue.items[q].x;
+
+                if (board.checkTrace(r, c)) |t| {
+                    board.rows[r][c] = t;
+                    updates_made = true;
+                } else {
+                    try queue.append(gpa, queue.items[q]);
+                }
+
+                q += 1;
+            }
+
+            //board.debugPrettyPrint();
+        }
+
+        return board.calcPrintTime();
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        var board = try Board.parse(gpa, input);
+        defer board.deinit(gpa);
+
+        const answer = try calcP1(gpa, board);
+        try printStdout(io, "Answer for 2026-09-1: {d}\n", .{answer});
     }
 };

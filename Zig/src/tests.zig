@@ -333,5 +333,6 @@ test "2026-09-1" {
     var board = try aoc2026.day09.Board.parse(gpa, input);
     defer board.deinit(gpa);
 
-    try testing.expectEqual(0, aoc2026.day09.calcP1(board));
+    const actual = try aoc2026.day09.calcP1(gpa, board);
+    try testing.expectEqual(290521, actual);
 }

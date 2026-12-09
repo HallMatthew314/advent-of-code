@@ -75,6 +75,7 @@ const PROBLEM_TABLE = std.StaticStringMap(Problem).initComptime(.{
     .{ "2026-07-1", aoc2026.day07.part1 },
     .{ "2026-07-2", aoc2026.day07.part2 },
     .{ "2026-08-1", aoc2026.day08.part1 },
+    .{ "2026-09-1", aoc2026.day09.part1 },
 });
 
 const Settings = struct {
