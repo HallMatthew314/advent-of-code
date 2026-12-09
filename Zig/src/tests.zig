@@ -318,3 +318,20 @@ test "2026-08-1" {
 
     try testing.expectEqualSlices(u8, actual, "dceacbed");
 }
+
+test "2026-09-1" {
+    const gpa = testing.allocator;
+    const input =
+        \\...#..
+        \\......
+        \\F...F.
+        \\L..7..
+        \\......
+        \\...#..
+    ;
+
+    var board = try aoc2026.day09.Board.parse(gpa, input);
+    defer board.deinit(gpa);
+
+    try testing.expectEqual(0, aoc2026.day09.calcP1(board));
+}

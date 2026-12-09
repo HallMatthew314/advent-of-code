@@ -979,3 +979,97 @@ pub const day08 = struct {
         try printStdout(io, "Answer for 2026-08-1: '{s}'\n", .{answer});
     }
 };
+
+pub const day09 = struct {
+    const Trace = enum {
+        damaged,
+        obstruction,
+        vertical,
+        horizontal,
+        tl,
+        tr,
+        bl,
+        br,
+
+        fn toChar(self: Trace) u8 {
+            return switch (self) {
+                .damaged => '.',
+                .obstruction => '#',
+                .vertical => '|',
+                .horizontal => '-',
+                .tl => 'J',
+                .tr => 'L',
+                .bl => '7',
+                .br => 'F',
+            };
+        }
+
+        fn fromChar(c: u8) ?Trace {
+            return switch (c) {
+                '.' => .damaged,
+                '#' => .obstruction,
+                '|' => .vertical,
+                '-' => .horizontal,
+                'J' => .tl,
+                'L' => .tr,
+                '7' => .bl,
+                'F' => .br,
+                else => null,
+            };
+        }
+    };
+
+    pub const Board = struct {
+        rows: [][]Trace,
+
+        pub fn init(gpa: Allocator, n_rows: usize) Allocator.Error!Board {
+            const rows = try gpa.alloc([]Trace, n_rows);
+            return Board{
+                .rows = rows,
+            };
+        }
+
+        pub fn deinit(self: *Board, gpa: Allocator) void {
+            for (self.rows) |row| gpa.free(row);
+            gpa.free(self.rows);
+            self.rows = undefined;
+        }
+
+        pub fn parse(
+            gpa: Allocator,
+            input: []const u8,
+        ) error{ OutOfMemory, WrongInputFormat }!Board {
+            const input_trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+
+            var n_lines: usize = 0;
+            var lines = mem.splitAny(u8, input_trimmed, &std.ascii.whitespace);
+            while (lines.next()) |line| {
+                if (line.len > 0) n_lines += 1;
+            }
+
+            var board = try Board.init(gpa, n_lines);
+            errdefer board.deinit(gpa);
+
+            lines = mem.splitAny(u8, input_trimmed, &std.ascii.whitespace);
+            for (0..board.rows.len) |r| {
+                const line = lines.next() orelse return error.WrongInputFormat;
+                const row = try gpa.alloc(Trace, line.len);
+                errdefer gpa.free(row);
+
+                for (0..line.len) |i| {
+                    const t = Trace.fromChar(line[i]) orelse return error.WrongInputFormat;
+                    row[i] = t;
+                }
+
+                board.rows[r] = row;
+            }
+
+            return board;
+        }
+    };
+
+    pub fn calcP1(board: Board) usize {
+        std.debug.print("board should be {d} tall and {d} across\n", .{ board.rows.len, board.rows[0].len });
+        return 0;
+    }
+};
