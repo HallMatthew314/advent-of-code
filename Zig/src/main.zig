@@ -6,7 +6,7 @@ const process = std.process;
 const Init = process.Init;
 const Io = std.Io;
 
-pub const common = @import("common.zig");
+//pub const common = @import("common.zig");
 const aoc2015 = @import("aoc2015.zig");
 const aoc2026 = @import("aoc2026.zig");
 
@@ -62,6 +62,8 @@ const PROBLEM_TABLE = std.StaticStringMap(Problem).initComptime(.{
     .{ "2015-03-2", aoc2015.day03.part2 },
     .{ "2015-04-1", aoc2015.day04.part1 },
     .{ "2015-04-2", aoc2015.day04.part2 },
+    .{ "2015-05-1", aoc2015.day05.part1 },
+    .{ "2015-05-2", aoc2015.day05.part2 },
     .{ "2026-01-1", aoc2026.day01.part1 },
     .{ "2026-01-2", aoc2026.day01.part2 },
     .{ "2026-02-1", aoc2026.day02.part1 },

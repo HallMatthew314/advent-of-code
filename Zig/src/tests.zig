@@ -76,6 +76,29 @@ test "2015-04-1" {
 
 // no example for 2015-04-2
 
+test "2015-05-1" {
+    const input =
+        \\ugknbfddgicrmopn
+        \\aaa
+        \\jchzalrnumimnmhp
+        \\haegwjzuvuyypxyu
+        \\dvszwmarrgswjxmb
+    ;
+
+    try testing.expectEqual(2, aoc2015.day05.calcP1(input));
+}
+
+test "2015-05-2" {
+    const input =
+        \\qjhvhtzxzqqjkmpb
+        \\xxyxx
+        \\uurcxstgmygtbstg
+        \\ieodomkazucvgmuy
+    ;
+
+    try testing.expectEqual(2, aoc2015.day05.calcP2(input));
+}
+
 const TEST_INPUT202601 = [_]i64{
     57,
     57,

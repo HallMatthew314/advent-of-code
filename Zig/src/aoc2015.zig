@@ -291,3 +291,99 @@ pub const day04 = struct {
         try printStdout(io, "Answer for 2015-04-2: {d}\n", .{answer});
     }
 };
+
+pub const day05 = struct {
+    const naughty_strings = [_][]const u8{
+        "ab", "cd", "pq", "xy",
+    };
+
+    fn isVowel(c: u8) bool {
+        return switch (c) {
+            'a', 'e', 'i', 'o', 'u' => true,
+            else => false,
+        };
+    }
+
+    fn isNaughtyP1(input: []const u8) bool {
+        for (naughty_strings) |ns| {
+            if (mem.find(u8, input, ns) != null) return true;
+        }
+
+        return false;
+    }
+
+    fn isNiceP1(input: []const u8) bool {
+        if (input.len == 0) return false; // contingency
+
+        if (isNaughtyP1(input)) return false;
+
+        var vowels: usize = 0;
+        var found_double = false;
+
+        for (0..input.len - 1) |i| {
+            if (isVowel(input[i])) vowels += 1;
+            if (input[i] == input[i + 1]) found_double = true;
+
+            if (found_double and vowels >= 3) return true;
+        }
+
+        if (isVowel(input[input.len - 1])) vowels += 1;
+
+        return found_double and vowels >= 3;
+    }
+
+    pub fn calcP1(input: []const u8) usize {
+        var nice: usize = 0;
+
+        const trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+        var lines = mem.splitAny(u8, trimmed, &std.ascii.whitespace);
+        while (lines.next()) |line| {
+            if (isNiceP1(line)) nice += 1;
+        }
+
+        return nice;
+    }
+
+    pub fn part1(_: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = calcP1(input);
+        try printStdout(io, "Answer for 2015-05-1: {d}\n", .{answer});
+    }
+
+    fn hasRepeatedPair(input: []const u8) bool {
+        for (0..input.len - 3) |i| {
+            const pair = input[i .. i + 2];
+            const rest = input[i + 2 ..];
+            if (mem.find(u8, rest, pair) != null) return true;
+        }
+        return false;
+    }
+
+    fn hasXYX(input: []const u8) bool {
+        for (0..input.len - 2) |i| {
+            if (input[i] != input[i + 1] and input[i] == input[i + 2])
+                return true;
+        }
+        return false;
+    }
+
+    fn isNiceP2(input: []const u8) bool {
+        return hasXYX(input) and hasRepeatedPair(input);
+    }
+
+    pub fn calcP2(input: []const u8) usize {
+        var nice: usize = 0;
+
+        const trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+        var lines = mem.splitAny(u8, trimmed, &std.ascii.whitespace);
+        while (lines.next()) |line| {
+            if (isNiceP2(line)) nice += 1;
+        }
+
+        return nice;
+    }
+
+    pub fn part2(_: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = calcP2(input);
+        try printStdout(io, "Answer for 2015-05-2: {d}\n", .{answer});
+    }
+};
