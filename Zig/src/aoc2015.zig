@@ -387,3 +387,152 @@ pub const day05 = struct {
         try printStdout(io, "Answer for 2015-05-2: {d}\n", .{answer});
     }
 };
+
+pub const day06 = struct {
+    const Point = common.Point(usize);
+
+    const InstructionType = enum {
+        off,
+        on,
+        toggle,
+    };
+
+    const Instruction = struct { InstructionType, Point, Point };
+
+    fn parseInstruction(input: []const u8) error{WrongInputFormat}!Instruction {
+        var chunks = mem.splitAny(u8, input, &std.ascii.whitespace);
+
+        const toggleOrTurn = chunks.next() orelse return error.WrongInputFormat;
+        var i_type: InstructionType = undefined;
+
+        if (mem.eql(u8, toggleOrTurn, "toggle")) {
+            i_type = .toggle;
+        } else if (mem.eql(u8, toggleOrTurn, "turn")) {
+            const onOrOff = chunks.next() orelse return error.WrongInputFormat;
+
+            if (mem.eql(u8, onOrOff, "on")) {
+                i_type = .on;
+            } else if (mem.eql(u8, onOrOff, "off")) {
+                i_type = .off;
+            } else {
+                return error.WrongInputFormat;
+            }
+        } else {
+            return error.WrongInputFormat;
+        }
+
+        const p1_s = chunks.next() orelse return error.WrongInputFormat;
+        const p1 = try Point.fromString(p1_s);
+
+        // through
+        _ = chunks.next() orelse return error.WrongInputFormat;
+
+        const p2_s = chunks.next() orelse return error.WrongInputFormat;
+        const p2 = try Point.fromString(p2_s);
+
+        return .{ i_type, p1, p2 };
+    }
+
+    pub fn parseInput(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!ArrayList(Instruction) {
+        var ins = ArrayList(Instruction).empty;
+        errdefer ins.deinit(gpa);
+
+        const trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+        var lines = mem.splitAny(u8, trimmed, "\r\n");
+        while (lines.next()) |line| {
+            const i = try parseInstruction(line);
+            try ins.append(gpa, i);
+        }
+
+        return ins;
+    }
+
+    // assumes p1.x < p2.x and p1.y < p2.y
+    pub fn calcP1(instructions: []const Instruction) usize {
+        const grid_size = 1_000; // 0-999
+        var grid: [grid_size][grid_size]bool = @splat(@splat(false));
+
+        for (instructions) |ins| {
+            const do, const p1, const p2 = ins;
+
+            for (p1.y..p2.y + 1) |r| {
+                for (p1.x..p2.x + 1) |c| {
+                    switch (do) {
+                        .toggle => {
+                            grid[r][c] = !grid[r][c];
+                        },
+                        .on => {
+                            grid[r][c] = true;
+                        },
+                        .off => {
+                            grid[r][c] = false;
+                        },
+                    }
+                }
+            }
+        }
+
+        var count_on: usize = 0;
+        for (0..grid.len) |r| {
+            for (0..grid[r].len) |c| {
+                if (grid[r][c]) count_on += 1;
+            }
+        }
+
+        return count_on;
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        var ins = try parseInput(gpa, input);
+        defer ins.deinit(gpa);
+
+        const answer = calcP1(ins.items);
+        try printStdout(io, "Answer for 2015-06-1: {d}\n", .{answer});
+    }
+
+    pub fn calcP2(instructions: []const Instruction) u64 {
+        const grid_size = 1_000; // 0-999
+        var grid: [grid_size][grid_size]u64 = @splat(@splat(0));
+
+        for (instructions) |ins| {
+            const do, const p1, const p2 = ins;
+
+            for (p1.y..p2.y + 1) |r| {
+                for (p1.x..p2.x + 1) |c| {
+                    switch (do) {
+                        .toggle => {
+                            grid[r][c] += 2;
+                        },
+                        .on => {
+                            grid[r][c] += 1;
+                        },
+                        .off => {
+                            if (grid[r][c] > 0)
+                                grid[r][c] -= 1;
+                        },
+                    }
+                }
+            }
+        }
+
+        var brightness: u64 = 0;
+        for (0..grid.len) |r| {
+            for (0..grid[r].len) |c| {
+                brightness += grid[r][c];
+            }
+        }
+
+        return brightness;
+    }
+
+    pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        var ins = try parseInput(gpa, input);
+        defer ins.deinit(gpa);
+
+        const answer = calcP2(ins.items);
+        try printStdout(io, "Answer for 2015-06-2: {d}\n", .{answer});
+    }
+};

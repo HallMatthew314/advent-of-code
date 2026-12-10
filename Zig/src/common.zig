@@ -1,3 +1,7 @@
+const std = @import("std");
+const fmt = std.fmt;
+const mem = std.mem;
+
 pub fn Point(comptime T: type) type {
     const is_float = switch (@typeInfo(T)) {
         .int => false,
@@ -11,6 +15,32 @@ pub fn Point(comptime T: type) type {
 
         const Self = @This();
         const IS_FLOAT = is_float;
+
+        pub fn fromString(input: []const u8) error{WrongInputFormat}!Self {
+            const comma = mem.findScalar(u8, input, ',') orelse
+                return error.WrongInputFormat;
+
+            const x_s = input[0..comma];
+            const y_s = input[comma + 1 ..];
+
+            if (IS_FLOAT) {
+                const x = if (fmt.parseFloat(T, x_s)) |f| f else |_| {
+                    return error.WrongInputFormat;
+                };
+                const y = if (fmt.parseFloat(T, y_s)) |f| f else |_| {
+                    return error.WrongInputFormat;
+                };
+                return Self{ .x = x, .y = y };
+            } else {
+                const x = if (fmt.parseInt(T, x_s, 10)) |n| n else |_| {
+                    return error.WrongInputFormat;
+                };
+                const y = if (fmt.parseInt(T, y_s, 10)) |n| n else |_| {
+                    return error.WrongInputFormat;
+                };
+                return Self{ .x = x, .y = y };
+            }
+        }
 
         pub const origin = Self{
             .x = if (IS_FLOAT) 0.0 else 0,

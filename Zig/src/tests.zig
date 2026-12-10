@@ -99,6 +99,25 @@ test "2015-05-2" {
     try testing.expectEqual(2, aoc2015.day05.calcP2(input));
 }
 
+test "2015-06-1" {
+    const gpa = testing.allocator;
+
+    const table = [_]struct { []const u8, usize }{
+        .{ "turn on 0,0 through 999,999", 1000 * 1000 },
+        .{ "toggle 0,0 through 999,0", 1000 },
+        .{ "turn off 499,499 through 500,500", 0 },
+    };
+
+    for (table) |t| {
+        const input, const expected = t;
+
+        var ins = try aoc2015.day06.parseInput(gpa, input);
+        defer ins.deinit(gpa);
+
+        try testing.expectEqual(expected, aoc2015.day06.calcP1(ins.items));
+    }
+}
+
 const TEST_INPUT202601 = [_]i64{
     57,
     57,
