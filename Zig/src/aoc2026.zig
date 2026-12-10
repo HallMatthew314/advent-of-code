@@ -772,25 +772,7 @@ pub const day06 = struct {
 };
 
 pub const day07 = struct {
-    //const Point = root.common.Point(i64);
     const Point = common.Point(i64);
-
-    fn pointFromString(s: []const u8) error{WrongInputFormat}!Point {
-        //std.debug.print("parsing Point from string '{s}'\n", .{s});
-        const i_comma = mem.findScalar(u8, s, ',') orelse return error.WrongInputFormat;
-
-        const x = if (fmt.parseInt(i64, s[0..i_comma], 10)) |n|
-            n
-        else |_|
-            return error.WrongInputFormat;
-
-        const y = if (fmt.parseInt(i64, s[i_comma + 1 ..], 10)) |n|
-            n
-        else |_|
-            return error.WrongInputFormat;
-
-        return Point{ .x = x, .y = y };
-    }
 
     const LocationType = enum {
         here,
@@ -820,7 +802,7 @@ pub const day07 = struct {
         if (mem.eql(u8, "at", decider)) {
             //std.debug.print("determined 'here' location\n", .{});
             const loc_string = chunks.next() orelse return error.WrongInputFormat;
-            const p = try pointFromString(loc_string);
+            const p = try Point.fromString(loc_string);
 
             return .{ point_name, Location{ .here = p } };
         } else if (mem.eql(u8, "between", decider)) {
@@ -832,7 +814,7 @@ pub const day07 = struct {
             return .{ point_name, Location{ .between = .{ p1, p2 } } };
         } else {
             //std.debug.print("determined 'relative' location\n", .{});
-            const dist = try pointFromString(decider);
+            const dist = try Point.fromString(decider);
             _ = chunks.next() orelse return error.WrongInputFormat; // "from"
             const other = chunks.next() orelse return error.WrongInputFormat;
 
