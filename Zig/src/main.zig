@@ -66,6 +66,7 @@ const PROBLEM_TABLE = std.StaticStringMap(Problem).initComptime(.{
     .{ "2015-05-2", aoc2015.day05.part2 },
     .{ "2015-06-1", aoc2015.day06.part1 },
     .{ "2015-06-2", aoc2015.day06.part2 },
+    .{ "2015-07-1", aoc2015.day07.part1 },
     .{ "2026-01-1", aoc2026.day01.part1 },
     .{ "2026-01-2", aoc2026.day01.part2 },
     .{ "2026-02-1", aoc2026.day02.part1 },

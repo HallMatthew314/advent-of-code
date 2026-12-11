@@ -118,6 +118,42 @@ test "2015-06-1" {
     }
 }
 
+// don't feel like testing 2015-06-2
+
+test "2015-07-1" {
+    const gpa = testing.allocator;
+    const input =
+        \\123 -> x
+        \\456 -> y
+        \\x AND y -> d
+        \\x OR y -> e
+        \\x LSHIFT 2 -> f
+        \\y RSHIFT 2 -> g
+        \\NOT x -> h
+        \\NOT y -> i
+    ;
+
+    var circuit = try aoc2015.day07.parseInput(gpa, input);
+    defer circuit.deinit();
+
+    const table = [_]struct { []const u8, u16 }{
+        .{ "d", 72 },
+        .{ "e", 507 },
+        .{ "f", 492 },
+        .{ "g", 114 },
+        .{ "h", 65412 },
+        .{ "i", 65079 },
+        .{ "x", 123 },
+        .{ "y", 456 },
+    };
+
+    for (table) |t| {
+        const wire, const expected = t;
+        const actual = aoc2015.day07.findSignal(circuit, wire);
+        try testing.expectEqual(expected, actual);
+    }
+}
+
 const TEST_INPUT202601 = [_]i64{
     57,
     57,

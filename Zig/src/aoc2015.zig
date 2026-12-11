@@ -6,6 +6,7 @@ const ArrayList = std.ArrayList;
 const fmt = std.fmt;
 const AutoHashMap = std.AutoHashMap;
 const Md5 = std.crypto.hash.Md5;
+const StringHashMap = std.hash_map.StringHashMap;
 
 const root = @import("root");
 const AppError = root.AppError;
@@ -534,5 +535,212 @@ pub const day06 = struct {
 
         const answer = calcP2(ins.items);
         try printStdout(io, "Answer for 2015-06-2: {d}\n", .{answer});
+    }
+};
+
+pub const day07 = struct {
+    const IntOrWireTag = enum {
+        int,
+        wire,
+    };
+    const IntOrWire = union(IntOrWireTag) {
+        int: u16,
+        wire: []const u8,
+
+        fn fromString(input: []const u8) IntOrWire {
+            return if (fmt.parseInt(u16, input, 10)) |n|
+                IntOrWire{ .int = n }
+            else |_|
+                IntOrWire{ .wire = input };
+        }
+    };
+
+    const SignalType = enum {
+        direct,
+        not,
+        lshift,
+        rshift,
+        andd,
+        orr,
+    };
+
+    const Signal = union(SignalType) {
+        direct: IntOrWire,
+        not: IntOrWire,
+        lshift: struct { IntOrWire, u16 },
+        rshift: struct { IntOrWire, u16 },
+        andd: struct { IntOrWire, IntOrWire },
+        orr: struct { IntOrWire, IntOrWire },
+
+        fn literal(i: u16) Signal {
+            return Signal{ .direct = .{ .int = i } };
+        }
+
+        // e.g.
+        // 123 -> a
+        // NOT x -> b
+        // y AND z -> c
+        fn parseSignalAndReceiver(
+            input: []const u8,
+        ) error{WrongInputFormat}!struct {
+            Signal,
+            []const u8,
+        } {
+            std.debug.print("trying to parse: '{s}'\n", .{input});
+            var sig: Signal = undefined;
+            var chunks = mem.splitAny(u8, input, &std.ascii.whitespace);
+
+            const c1 = chunks.next() orelse return error.WrongInputFormat;
+            const c2 = chunks.next() orelse return error.WrongInputFormat;
+            if (mem.eql(u8, c1, "NOT")) {
+                sig = Signal{ .not = IntOrWire.fromString(c2) };
+                // arrow
+                _ = chunks.next() orelse return error.WrongInputFormat;
+            } else if (mem.eql(u8, c2, "->")) {
+                sig = Signal{ .direct = IntOrWire.fromString(c1) };
+            } else {
+                const c3 = chunks.next() orelse return error.WrongInputFormat;
+
+                const left = IntOrWire.fromString(c1);
+                const right = IntOrWire.fromString(c3);
+
+                if (mem.eql(u8, c2, "LSHIFT")) {
+                    switch (right) {
+                        .int => |i| {
+                            sig = Signal{ .lshift = .{ left, i } };
+                        },
+                        .wire => {
+                            return error.WrongInputFormat;
+                        },
+                    }
+                } else if (mem.eql(u8, c2, "RSHIFT")) {
+                    switch (right) {
+                        .int => |i| {
+                            sig = Signal{ .rshift = .{ left, i } };
+                        },
+                        .wire => {
+                            return error.WrongInputFormat;
+                        },
+                    }
+                } else if (mem.eql(u8, c2, "AND")) {
+                    sig = Signal{ .andd = .{ left, right } };
+                } else if (mem.eql(u8, c2, "OR")) {
+                    sig = Signal{ .orr = .{ left, right } };
+                } else {
+                    return error.WrongInputFormat;
+                }
+                // arrow
+                _ = chunks.next() orelse return error.WrongInputFormat;
+            }
+
+            const receiver = chunks.next() orelse return error.WrongInputFormat;
+            return .{ sig, receiver };
+        }
+    };
+
+    const Circuit = StringHashMap(Signal);
+
+    pub fn parseInput(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!Circuit {
+        var circuit = Circuit.init(gpa);
+        errdefer circuit.deinit();
+
+        const trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+        var lines = mem.splitAny(u8, trimmed, "\r\n");
+        while (lines.next()) |line| {
+            if (line.len == 0) continue;
+
+            const sig, const r = try Signal.parseSignalAndReceiver(line);
+            try circuit.put(r, sig);
+        }
+
+        return circuit;
+    }
+
+    pub fn findSignal(circuit: *Circuit, wire: []const u8) Allocator.Error!u16 {
+        std.debug.print("finding '{s}'\n", .{wire});
+        const sig = circuit.get(wire) orelse @panic("invalid wire lookup");
+        switch (sig) {
+            .direct => |x| {
+                switch (x) {
+                    .int => |i| {
+                        return i;
+                    },
+                    .wire => |w| {
+                        const s = try findSignal(circuit, w);
+                        try circuit.put(wire, Signal.literal(s));
+                        return s;
+                    },
+                }
+            },
+            .not => |x| {
+                const s = switch (x) {
+                    .int => |i| ~i,
+                    .wire => |w| ~(try findSignal(circuit, w)),
+                };
+                try circuit.put(wire, Signal.literal(s));
+                return s;
+            },
+            .lshift => |tup| {
+                const left, const amt = tup;
+                const s = switch (left) {
+                    .int => |i| i << @intCast(amt),
+                    .wire => |w| (try findSignal(circuit, w)) << @intCast(amt),
+                };
+                try circuit.put(wire, Signal.literal(s));
+                return s;
+            },
+            .rshift => |tup| {
+                const left, const amt = tup;
+                const s = switch (left) {
+                    .int => |i| i >> @intCast(amt),
+                    .wire => |w| (try findSignal(circuit, w)) >> @intCast(amt),
+                };
+                try circuit.put(wire, Signal.literal(s));
+                return s;
+            },
+            .andd => |tup| {
+                const left, const right = tup;
+                const s1 = switch (left) {
+                    .int => |i| i,
+                    .wire => |w| try findSignal(circuit, w),
+                };
+                const s2 = switch (right) {
+                    .int => |i| i,
+                    .wire => |w| try findSignal(circuit, w),
+                };
+                const s = s1 & s2;
+                try circuit.put(wire, Signal.literal(s));
+                return s1 & s2;
+            },
+            .orr => |tup| {
+                const left, const right = tup;
+                const s1 = switch (left) {
+                    .int => |i| i,
+                    .wire => |w| try findSignal(circuit, w),
+                };
+                const s2 = switch (right) {
+                    .int => |i| i,
+                    .wire => |w| try findSignal(circuit, w),
+                };
+                const s = s1 | s2;
+                try circuit.put(wire, Signal.literal(s));
+                return s;
+            },
+        }
+    }
+
+    pub fn calcP1(circuit: *Circuit) Allocator.Error!u16 {
+        return try findSignal(circuit, "a");
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        var circuit = try parseInput(gpa, input);
+        defer circuit.deinit();
+        //std.debug.print("finished parsing\n", .{});
+        const answer = try calcP1(&circuit);
+        try printStdout(io, "Answer for 2015-07-1: {d}\n", .{answer});
     }
 };

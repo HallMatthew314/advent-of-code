@@ -106,3 +106,14 @@ pub fn Point(comptime T: type) type {
         }
     };
 }
+
+pub fn parseIntOrWIF(
+    comptime T: type,
+    input: []const u8,
+    base: u8,
+) error{WrongInputFormat}!T {
+    return if (fmt.parseInt(T, input, base)) |i|
+        i
+    else |_|
+        error.WrongInputFormat;
+}
