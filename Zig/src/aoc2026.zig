@@ -1221,3 +1221,143 @@ pub const day09 = struct {
         try printStdout(io, "Answer for 2026-09-1: {d}\n", .{answer});
     }
 };
+
+pub const day11 = struct {
+    const Op = enum {
+        add,
+        sub,
+    };
+
+    const ConditionTag = enum {
+        none,
+        lt,
+        gt,
+    };
+
+    const Condition = union(ConditionTag) {
+        none: void,
+        lt: i64,
+        gt: i64,
+
+        fn fromString(input: []const u8) error{WrongInputFormat}!Condition {
+            if (input.len == 0) return Condition{ .none = {} };
+
+            //std.debug.print("trying to parse condition from '{s}'\n", .{input});
+            const prefix = "if acc ";
+            if (!mem.startsWith(u8, input, prefix))
+                return error.WrongInputFormat;
+
+            const after_start = input[prefix.len..];
+            var chunks = mem.splitAny(u8, after_start, &std.ascii.whitespace);
+            const sign = chunks.next() orelse return error.WrongInputFormat;
+            const val_s = chunks.next() orelse return error.WrongInputFormat;
+            const val = try common.parseIntOrWIF(i64, val_s, 10);
+            return switch (sign[0]) {
+                '<' => Condition{ .lt = val },
+                '>' => Condition{ .gt = val },
+                else => error.WrongInputFormat,
+            };
+        }
+    };
+
+    const Instruction = struct {
+        op: Op,
+        val: i64,
+        cond: Condition,
+
+        fn fromString(input: []const u8) error{WrongInputFormat}!Instruction {
+            //std.debug.print("trying to parse '{s}'\n", .{input});
+            const prefix = "acc = ";
+            if (!mem.startsWith(u8, input, prefix))
+                return error.WrongInputFormat;
+
+            const after_start = input[prefix.len..];
+            var chunks = mem.splitAny(u8, after_start, &std.ascii.whitespace);
+            const left = chunks.next() orelse return error.WrongInputFormat;
+            const op = chunks.next() orelse return error.WrongInputFormat;
+            const right = chunks.next() orelse return error.WrongInputFormat;
+
+            const cond = try Condition.fromString(chunks.rest());
+
+            //std.debug.print("here\n", .{});
+            switch (op[0]) {
+                '+' => {
+                    const val = try common.parseIntOrWIF(i64, right, 10);
+                    return Instruction{
+                        .op = .add,
+                        .val = val,
+                        .cond = cond,
+                    };
+                },
+                '-' => {
+                    const val = try common.parseIntOrWIF(i64, left, 10);
+                    return Instruction{
+                        .op = .sub,
+                        .val = val,
+                        .cond = cond,
+                    };
+                },
+                else => {
+                    return error.WrongInputFormat;
+                },
+            }
+        }
+
+        fn compute(self: Instruction, acc: i64) i64 {
+            switch (self.cond) {
+                .none => {},
+                .lt => |x| {
+                    if (acc >= x) return acc;
+                },
+                .gt => |x| {
+                    if (acc <= x) return acc;
+                },
+            }
+
+            return switch (self.op) {
+                .add => acc + self.val,
+                .sub => self.val - acc,
+            };
+        }
+    };
+
+    pub fn parseInput(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!ArrayList(Instruction) {
+        var instructions = ArrayList(Instruction).empty;
+        errdefer instructions.deinit(gpa);
+
+        const trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+        var lines = mem.splitAny(u8, trimmed, "\r\n");
+        while (lines.next()) |line| {
+            if (line.len == 0) continue;
+
+            const inst = try Instruction.fromString(line);
+            try instructions.append(gpa, inst);
+        }
+
+        return instructions;
+    }
+
+    fn runProgram(init: i64, instructions: []const Instruction) i64 {
+        var acc = init;
+
+        for (instructions) |inst|
+            acc = inst.compute(acc);
+
+        return acc;
+    }
+
+    pub fn calcP1(instructions: []const Instruction) i64 {
+        return runProgram(2026, instructions);
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        var insts = try parseInput(gpa, input);
+        defer insts.deinit(gpa);
+
+        const answer = calcP1(insts.items);
+        try printStdout(io, "Answer for 2026-11-01: {d}\n", .{answer});
+    }
+};

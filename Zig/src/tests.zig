@@ -414,3 +414,27 @@ test "2026-09-1" {
     const actual = try aoc2026.day09.calcP1(gpa, board);
     try testing.expectEqual(290521, actual);
 }
+
+test "2026-11-01" {
+    const gpa = testing.allocator;
+    const input =
+        \\acc = acc + 48 if acc < 460
+        \\acc = 1538 - acc
+        \\acc = 2109 - acc if acc > 1055
+        \\acc = acc + 513
+        \\acc = acc + -8 if acc > 1554
+        \\acc = 3937 - acc
+        \\acc = 4773 - acc if acc > 2385
+        \\acc = acc + 1 if acc > 2380
+        \\acc = 4765 - acc if acc < 2382
+        \\acc = acc + -1 if acc < 2384
+        \\acc = 4769 - acc if acc < 2385
+        \\acc = acc + -359
+    ;
+
+    var instructions = try aoc2026.day11.parseInput(gpa, input);
+    defer instructions.deinit(gpa);
+
+    const actual = aoc2026.day11.calcP1(instructions.items);
+    try testing.expectEqual(3545, actual);
+}
