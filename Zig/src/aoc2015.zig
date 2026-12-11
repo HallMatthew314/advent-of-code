@@ -586,7 +586,7 @@ pub const day07 = struct {
             Signal,
             []const u8,
         } {
-            std.debug.print("trying to parse: '{s}'\n", .{input});
+            //std.debug.print("trying to parse: '{s}'\n", .{input});
             var sig: Signal = undefined;
             var chunks = mem.splitAny(u8, input, &std.ascii.whitespace);
 
@@ -660,7 +660,7 @@ pub const day07 = struct {
     }
 
     pub fn findSignal(circuit: *Circuit, wire: []const u8) Allocator.Error!u16 {
-        std.debug.print("finding '{s}'\n", .{wire});
+        //std.debug.print("finding '{s}'\n", .{wire});
         const sig = circuit.get(wire) orelse @panic("invalid wire lookup");
         switch (sig) {
             .direct => |x| {
@@ -742,5 +742,20 @@ pub const day07 = struct {
         //std.debug.print("finished parsing\n", .{});
         const answer = try calcP1(&circuit);
         try printStdout(io, "Answer for 2015-07-1: {d}\n", .{answer});
+    }
+
+    pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        var circuit1 = try parseInput(gpa, input);
+        defer circuit1.deinit();
+
+        const initial_a = try calcP1(&circuit1);
+
+        var circuit2 = try parseInput(gpa, input);
+        defer circuit2.deinit();
+
+        try circuit2.put("b", Signal.literal(initial_a));
+
+        const answer = try calcP1(&circuit2);
+        try printStdout(io, "Answer for 2015-07-2: {d}\n", .{answer});
     }
 };
