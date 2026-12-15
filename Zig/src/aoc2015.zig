@@ -659,8 +659,16 @@ pub const day07 = struct {
         return circuit;
     }
 
-    pub fn findSignal(circuit: *Circuit, wire: []const u8) Allocator.Error!u16 {
+    const Cache = StringHashMap(u16);
+
+    pub fn findSignal(
+        circuit: Circuit,
+        cache: *Cache,
+        wire: []const u8,
+    ) Allocator.Error!u16 {
         //std.debug.print("finding '{s}'\n", .{wire});
+        if (cache.get(wire)) |sig| return sig;
+
         const sig = circuit.get(wire) orelse @panic("invalid wire lookup");
         switch (sig) {
             .direct => |x| {
@@ -669,8 +677,8 @@ pub const day07 = struct {
                         return i;
                     },
                     .wire => |w| {
-                        const s = try findSignal(circuit, w);
-                        try circuit.put(wire, Signal.literal(s));
+                        const s = try findSignal(circuit, cache, w);
+                        try cache.put(wire, s);
                         return s;
                     },
                 }
@@ -678,84 +686,90 @@ pub const day07 = struct {
             .not => |x| {
                 const s = switch (x) {
                     .int => |i| ~i,
-                    .wire => |w| ~(try findSignal(circuit, w)),
+                    .wire => |w| ~(try findSignal(circuit, cache, w)),
                 };
-                try circuit.put(wire, Signal.literal(s));
+                try cache.put(wire, s);
                 return s;
             },
             .lshift => |tup| {
                 const left, const amt = tup;
                 const s = switch (left) {
                     .int => |i| i << @intCast(amt),
-                    .wire => |w| (try findSignal(circuit, w)) << @intCast(amt),
+                    .wire => |w| (try findSignal(circuit, cache, w)) << @intCast(amt),
                 };
-                try circuit.put(wire, Signal.literal(s));
+                try cache.put(wire, s);
                 return s;
             },
             .rshift => |tup| {
                 const left, const amt = tup;
                 const s = switch (left) {
                     .int => |i| i >> @intCast(amt),
-                    .wire => |w| (try findSignal(circuit, w)) >> @intCast(amt),
+                    .wire => |w| (try findSignal(circuit, cache, w)) >> @intCast(amt),
                 };
-                try circuit.put(wire, Signal.literal(s));
+                try cache.put(wire, s);
                 return s;
             },
             .andd => |tup| {
                 const left, const right = tup;
                 const s1 = switch (left) {
                     .int => |i| i,
-                    .wire => |w| try findSignal(circuit, w),
+                    .wire => |w| try findSignal(circuit, cache, w),
                 };
                 const s2 = switch (right) {
                     .int => |i| i,
-                    .wire => |w| try findSignal(circuit, w),
+                    .wire => |w| try findSignal(circuit, cache, w),
                 };
                 const s = s1 & s2;
-                try circuit.put(wire, Signal.literal(s));
+                try cache.put(wire, s);
                 return s1 & s2;
             },
             .orr => |tup| {
                 const left, const right = tup;
                 const s1 = switch (left) {
                     .int => |i| i,
-                    .wire => |w| try findSignal(circuit, w),
+                    .wire => |w| try findSignal(circuit, cache, w),
                 };
                 const s2 = switch (right) {
                     .int => |i| i,
-                    .wire => |w| try findSignal(circuit, w),
+                    .wire => |w| try findSignal(circuit, cache, w),
                 };
                 const s = s1 | s2;
-                try circuit.put(wire, Signal.literal(s));
+                try cache.put(wire, s);
                 return s;
             },
         }
     }
 
-    pub fn calcP1(circuit: *Circuit) Allocator.Error!u16 {
-        return try findSignal(circuit, "a");
+    pub fn calcP1(circuit: Circuit, cache: *Cache) Allocator.Error!u16 {
+        return try findSignal(circuit, cache, "a");
     }
 
     pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
         var circuit = try parseInput(gpa, input);
         defer circuit.deinit();
+
+        var cache = Cache.init(gpa);
+        defer cache.deinit();
+
         //std.debug.print("finished parsing\n", .{});
-        const answer = try calcP1(&circuit);
+        const answer = try calcP1(circuit, &cache);
         try printStdout(io, "Answer for 2015-07-1: {d}\n", .{answer});
     }
 
     pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
-        var circuit1 = try parseInput(gpa, input);
-        defer circuit1.deinit();
+        var circuit = try parseInput(gpa, input);
+        defer circuit.deinit();
 
-        const initial_a = try calcP1(&circuit1);
+        var cache1 = Cache.init(gpa);
+        defer cache1.deinit();
+        const initial_a = try calcP1(circuit, &cache1);
 
-        var circuit2 = try parseInput(gpa, input);
-        defer circuit2.deinit();
+        try circuit.put("b", Signal.literal(initial_a));
 
-        try circuit2.put("b", Signal.literal(initial_a));
+        var cache2 = Cache.init(gpa);
+        defer cache2.deinit();
 
-        const answer = try calcP1(&circuit2);
+        const answer = try calcP1(circuit, &cache2);
         try printStdout(io, "Answer for 2015-07-2: {d}\n", .{answer});
     }
 };

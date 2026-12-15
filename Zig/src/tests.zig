@@ -147,9 +147,12 @@ test "2015-07-1" {
         .{ "y", 456 },
     };
 
+    var cache = std.StringHashMap(u16).init(gpa);
+    defer cache.deinit();
+
     for (table) |t| {
         const wire, const expected = t;
-        const actual = aoc2015.day07.findSignal(&circuit, wire);
+        const actual = aoc2015.day07.findSignal(circuit, &cache, wire);
         try testing.expectEqual(expected, actual);
     }
 }
