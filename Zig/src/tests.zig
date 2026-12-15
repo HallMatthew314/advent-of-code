@@ -149,7 +149,7 @@ test "2015-07-1" {
 
     for (table) |t| {
         const wire, const expected = t;
-        const actual = aoc2015.day07.findSignal(circuit, wire);
+        const actual = aoc2015.day07.findSignal(&circuit, wire);
         try testing.expectEqual(expected, actual);
     }
 }
@@ -327,39 +327,6 @@ test "2026-05-2" {
     const inp = "[9] [*9] [/2] [1->9] [oct] [bksp]";
     const actual = try aoc2026.day05.calcP2(gpa, inp);
     try testing.expectEqual(35332647, actual);
-}
-
-test "2026-06-1" {
-    // needs if (true) or else the compilier
-    // complains about unreachable code
-    // what's the point of adding this if
-    // it doesn't even work with other parts of the language?
-    if (true) return error.SkipZigTest;
-
-    const gpa = testing.allocator;
-    const input =
-        \\7-8
-        \\6-9,8
-        \\1-4,6
-        \\5-7,6,2
-        \\9-2,4
-        \\3-1
-        \\8-3
-    ;
-
-    var graph = try aoc2026.day06.parseInput(gpa, input);
-    defer graph.deinit();
-
-    var edges: usize = 0;
-    var values = graph.valueIterator();
-    while (values.next()) |nbrs| {
-        edges += nbrs.len;
-    }
-    // each edge has two instances in the graph structure
-    try testing.expectEqual(12 * 2, edges);
-    try testing.expectEqual(9, graph.count());
-
-    _ = try aoc2026.day06.calcP1(gpa, graph);
 }
 
 test "2026-07-1" {
