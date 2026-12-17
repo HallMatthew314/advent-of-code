@@ -332,6 +332,24 @@ test "2026-05-2" {
     try testing.expectEqual(35332647, actual);
 }
 
+test "2026-06-1" {
+    const gpa = testing.allocator;
+    const inp =
+        \\7-8
+        \\6-9,8
+        \\1-4,6
+        \\5-7,6,2
+        \\9-2,4
+        \\3-1
+        \\8-3
+    ;
+
+    var graph = try aoc2026.day06.Graph.parse(&gpa, inp);
+    defer graph.deinit();
+
+    try testing.expectEqual(6, graph.findCenter());
+}
+
 test "2026-07-1" {
     const gpa = testing.allocator;
     const input =

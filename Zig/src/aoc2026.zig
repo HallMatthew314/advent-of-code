@@ -635,6 +635,169 @@ pub const day05 = struct {
     }
 };
 
+pub const day06 = struct {
+    const NSet = struct {
+        vals: [4]?usize,
+
+        const empty = NSet{ .vals = .{ null, null, null, null } };
+
+        fn count(self: NSet) usize {
+            var n: usize = 0;
+            for (self.vals) |v| {
+                if (v != null) n += 1;
+            }
+            return n;
+        }
+
+        fn has(self: NSet, v: usize) bool {
+            for (self.vals) |n| {
+                if (n == v) return true;
+            }
+
+            return false;
+        }
+
+        fn add(self: *NSet, v: usize) void {
+            for (0..self.vals.len) |i| {
+                if (self.vals[i] == v) return;
+                if (self.vals[i] == null) {
+                    self.vals[i] = v;
+                    return;
+                }
+            }
+
+            @panic("too many neighbors");
+        }
+    };
+
+    pub const Graph = struct {
+        items: AutoHashMap(usize, *NSet),
+        gpa: *const Allocator,
+
+        pub fn parse(gpa: *const Allocator, input: []const u8) error{ OutOfMemory, WrongInputFormat }!Graph {
+            var self = Graph.init(gpa);
+            errdefer self.deinit();
+
+            const trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+            var lines = mem.splitAny(u8, trimmed, "\r\n");
+            while (lines.next()) |line| {
+                if (line.len == 0) continue;
+
+                const dash = mem.findScalar(u8, line, '-') orelse
+                    return error.WrongInputFormat;
+
+                const left = try common.parseIntOrWIF(usize, line[0..dash], 10);
+                var rest = mem.splitScalar(u8, line[dash + 1 ..], ',');
+                while (rest.next()) |n_s| {
+                    const n = try common.parseIntOrWIF(usize, n_s, 10);
+                    std.debug.print("adding edge pairs {d}-{d} and {d}-{d}\n", .{
+                        left, n, n, left,
+                    });
+                    try self.addEdge(left, n);
+                }
+            }
+
+            return self;
+        }
+
+        fn init(gpa: *const Allocator) Graph {
+            return .{
+                .items = AutoHashMap(usize, *NSet).init(gpa.*),
+                .gpa = gpa,
+            };
+        }
+
+        pub fn deinit(self: *Graph) void {
+            var values = self.items.valueIterator();
+            while (values.next()) |v| self.gpa.destroy(v.*);
+
+            self.items.deinit();
+            self.* = undefined;
+        }
+
+        pub fn findCenter(self: Graph) Allocator.Error!usize {
+            var seen = AutoHashMap(usize, void).init(self.gpa.*);
+            defer seen.deinit();
+
+            var corners = [4]usize{ 0, 0, 0, 0 };
+            var corner_iter = self.items.keyIterator();
+            find_corners: for (0..corners.len) |c| {
+                while (true) {
+                    const k = corner_iter.next() orelse @panic("not enough corners");
+                    const ns = self.items.get(k.*).?;
+                    if (ns.count() == 2) {
+                        corners[c] = k.*;
+                        try seen.put(k.*, {});
+                        continue :find_corners;
+                    }
+                }
+            }
+
+            std.debug.print("found corners: {any}\n", .{corners});
+
+            var queue = ArrayList(usize).empty;
+            defer queue.deinit(self.gpa.*);
+            for (corners) |c| try queue.append(self.gpa.*, c);
+
+            var q: usize = 0;
+
+            while (true) {
+                const queue_len = queue.items.len;
+                if (q == queue_len) @panic("ran out of nodes");
+
+                if (queue_len - q == 1) {
+                    std.debug.print("found center: {d}\n", .{queue.items[q]});
+                    return queue.items[q];
+                }
+
+                std.debug.print("checking queued items {any}\n", .{queue.items[q..queue_len]});
+                while (q < queue_len) {
+                    const ns = self.items.getPtr(queue.items[q]).?.*;
+
+                    for (ns.vals) |n_or_null| {
+                        if (n_or_null) |n| {
+                            if (!seen.contains(n)) {
+                                try seen.put(n, {});
+                                try queue.append(self.gpa.*, n);
+                            }
+                        }
+                    }
+
+                    q += 1;
+                }
+            }
+        }
+
+        fn addEdge(self: *Graph, x: usize, y: usize) Allocator.Error!void {
+            if (self.items.get(x)) |nset| {
+                nset.add(y);
+            } else {
+                const nset = try self.gpa.create(NSet);
+                nset.* = .empty;
+                nset.add(y);
+                try self.items.put(x, nset);
+            }
+
+            if (self.items.get(y)) |nset| {
+                nset.add(x);
+            } else {
+                const nset = try self.gpa.create(NSet);
+                nset.* = .empty;
+                nset.add(x);
+                try self.items.put(y, nset);
+            }
+        }
+    };
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        var graph = try Graph.parse(&gpa, input);
+        defer graph.deinit();
+
+        const answer = try graph.findCenter();
+        try printStdout(io, "Answer for 2026-06-1: {d}\n", .{answer});
+    }
+};
+
 pub const day07 = struct {
     const Point = common.Point(i64);
 
