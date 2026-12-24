@@ -773,3 +773,102 @@ pub const day07 = struct {
         try printStdout(io, "Answer for 2015-07-2: {d}\n", .{answer});
     }
 };
+
+pub const day08 = struct {
+    const StringSize = struct {
+        chars: usize,
+        full: usize,
+
+        const emptyString = StringSize{
+            .chars = 0,
+            .full = 2,
+        };
+
+        const zero = StringSize{
+            .chars = 0,
+            .full = 0,
+        };
+
+        fn plus(self: StringSize, other: StringSize) StringSize {
+            return .{
+                .chars = self.chars + other.chars,
+                .full = self.full + other.full,
+            };
+        }
+    };
+
+    // assumes valid input
+    fn calcString(s: []const u8) StringSize {
+        var size = StringSize.emptyString;
+        var i: usize = 1;
+        while (i < s.len - 1) {
+            if (s[i] == '\\') {
+                if (s[i + 1] == 'x') {
+                    size.full += 4;
+                    i += 4;
+                } else {
+                    size.full += 2;
+                    i += 2;
+                }
+            } else {
+                size.full += 1;
+                i += 1;
+            }
+
+            size.chars += 1;
+        }
+
+        return size;
+    }
+
+    pub fn calcP1(input: []const u8) usize {
+        var total = StringSize.zero;
+        var lines = mem.splitAny(u8, input, &std.ascii.whitespace);
+        while (lines.next()) |line| {
+            if (line.len == 0) continue;
+
+            const s = calcString(line);
+            total = total.plus(s);
+        }
+        return total.full - total.chars;
+    }
+
+    fn calcReencoded(s: []const u8) usize {
+        var total: usize = 2;
+
+        for (s) |c| {
+            if (c == '"' or c == '\\') {
+                total += 2;
+            } else {
+                total += 1;
+            }
+        }
+
+        return total;
+    }
+
+    pub fn calcP2(input: []const u8) usize {
+        var p1_total = StringSize.zero;
+        var p2_total: usize = 0;
+
+        var lines = mem.splitAny(u8, input, &std.ascii.whitespace);
+        while (lines.next()) |line| {
+            if (line.len == 0) continue;
+
+            p1_total = p1_total.plus(calcString(line));
+            p2_total += calcReencoded(line);
+        }
+
+        return p2_total - p1_total.full;
+    }
+
+    pub fn part1(_: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = calcP1(input);
+        try printStdout(io, "Answer for 2015-08-1: {d}\n", .{answer});
+    }
+
+    pub fn part2(_: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = calcP2(input);
+        try printStdout(io, "Answer for 2015-08-2: {d}\n", .{answer});
+    }
+};

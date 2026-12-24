@@ -4,6 +4,7 @@ const Allocator = mem.Allocator;
 const Io = std.Io;
 
 const aoc2015 = @import("aoc2015.zig");
+const aoc2016 = @import("aoc2016.zig");
 const aoc2026 = @import("aoc2026.zig");
 
 const testing = std.testing;
@@ -155,6 +156,52 @@ test "2015-07-1" {
         const actual = aoc2015.day07.findSignal(circuit, &cache, wire);
         try testing.expectEqual(expected, actual);
     }
+}
+
+test "2015-08-1" {
+    const input =
+        \\""
+        \\"abc"
+        \\"aaa\"aaa"
+        \\"\x27"
+    ;
+
+    const actual = aoc2015.day08.calcP1(input);
+    try testing.expectEqual(12, actual);
+}
+
+test "2015-08-2" {
+    const input =
+        \\""
+        \\"abc"
+        \\"aaa\"aaa"
+        \\"\x27"
+    ;
+
+    const actual = aoc2015.day08.calcP2(input);
+    try testing.expectEqual(19, actual);
+}
+
+test "2016-01-1" {
+    const table = [_]struct { []const u8, u64 }{
+        .{ "R2, L3", 5 },
+        .{ "R2, R2, R2", 2 },
+        .{ "R5, L5, R5, R3", 12 },
+    };
+
+    for (table) |row| {
+        const input, const expected = row;
+
+        const actual = try aoc2016.day01.calcP1(input);
+        try testing.expectEqual(expected, actual);
+    }
+}
+
+test "2016-01-2" {
+    const gpa = testing.allocator;
+    const input = "R8, R4, R4, R8";
+    const actual = try aoc2016.day01.calcP2(gpa, input);
+    try testing.expectEqual(4, actual);
 }
 
 const TEST_INPUT202601 = [_]i64{

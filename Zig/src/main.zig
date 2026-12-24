@@ -6,8 +6,8 @@ const process = std.process;
 const Init = process.Init;
 const Io = std.Io;
 
-//pub const common = @import("common.zig");
 const aoc2015 = @import("aoc2015.zig");
+const aoc2016 = @import("aoc2016.zig");
 const aoc2026 = @import("aoc2026.zig");
 
 // TODO: accept problem input from stdin?
@@ -68,6 +68,20 @@ const PROBLEM_TABLE = std.StaticStringMap(Problem).initComptime(.{
     .{ "2015-06-2", aoc2015.day06.part2 },
     .{ "2015-07-1", aoc2015.day07.part1 },
     .{ "2015-07-2", aoc2015.day07.part2 },
+    .{ "2015-08-1", aoc2015.day08.part1 },
+    .{ "2015-08-2", aoc2015.day08.part2 },
+    .{ "2016-01-1", aoc2016.day01.part1 },
+    .{ "2016-01-2", aoc2016.day01.part2 },
+    // .{ "2016-02-1", aoc2016.day02.part1 },
+    // .{ "2016-02-2", aoc2016.day02.part2 },
+    // .{ "2016-03-1", aoc2016.day03.part1 },
+    // .{ "2016-03-2", aoc2016.day03.part2 },
+    // .{ "2016-04-1", aoc2016.day04.part1 },
+    // .{ "2016-04-2", aoc2016.day04.part2 },
+    // .{ "2016-05-1", aoc2016.day05.part1 },
+    // .{ "2016-05-2", aoc2016.day05.part2 },
+    // .{ "2016-06-1", aoc2016.day06.part1 },
+    // .{ "2016-06-2", aoc2016.day06.part2 },
     .{ "2026-01-1", aoc2026.day01.part1 },
     .{ "2026-01-2", aoc2026.day01.part2 },
     .{ "2026-02-1", aoc2026.day02.part1 },
