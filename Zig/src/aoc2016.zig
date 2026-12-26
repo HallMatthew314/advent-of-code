@@ -99,3 +99,102 @@ pub const day01 = struct {
         try printStdout(io, "Answer for 2016-01-2: {d}\n", .{answer});
     }
 };
+
+pub const day02 = struct {
+    const Cursor = common.Point(i64);
+
+    pub fn calcP1(input: []const u8) error{WrongInputFormat}!u64 {
+        var cursor = Cursor.origin;
+        var acc: u64 = 0;
+
+        const trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+        var lines = mem.splitAny(u8, trimmed, "\r\n");
+        while (lines.next()) |line| {
+            if (line.len == 0) continue;
+
+            for (line) |c| {
+                switch (c) {
+                    'U' => {
+                        if (cursor.y > -1)
+                            cursor = cursor.bumpY(-1);
+                    },
+                    'D' => {
+                        if (cursor.y < 1)
+                            cursor = cursor.bumpY(1);
+                    },
+                    'L' => {
+                        if (cursor.x > -1)
+                            cursor = cursor.bumpX(-1);
+                    },
+                    'R' => {
+                        if (cursor.x < 1)
+                            cursor = cursor.bumpX(1);
+                    },
+                    else => {
+                        return error.WrongInputFormat;
+                    },
+                }
+            }
+            acc *= 10;
+            var d: i64 = switch (cursor.y) {
+                -1 => 2,
+                0 => 5,
+                1 => 8,
+                else => unreachable,
+            };
+            d += cursor.x;
+            acc += @intCast(d);
+        }
+        return acc;
+    }
+
+    pub fn part1(_: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP1(input);
+        try printStdout(io, "Answer for 2016-02-1: {d}\n", .{answer});
+    }
+
+    pub fn calcP2(input: []const u8) error{WrongInputFormat}!u64 {
+        var cursor = Cursor{ .x = -2, .y = 0 };
+        var acc: u64 = 0;
+
+        const trimmed = mem.trim(u8, input, &std.ascii.whitespace);
+        var lines = mem.splitAny(u8, trimmed, "\r\n");
+        while (lines.next()) |line| {
+            if (line.len == 0) continue;
+
+            for (line) |c| {
+                const new_cur = switch (c) {
+                    'U' => cursor.bumpY(-1),
+                    'D' => cursor.bumpY(1),
+                    'L' => cursor.bumpX(-1),
+                    'R' => cursor.bumpX(1),
+                    else => {
+                        return error.WrongInputFormat;
+                    },
+                };
+
+                if (@abs(new_cur.x) + @abs(new_cur.y) <= 2)
+                    cursor = new_cur;
+            }
+
+            acc *= 0x10;
+            var d: i64 = switch (cursor.y) {
+                (-2) => 0x1,
+                (-1) => 0x3,
+                0 => 0x7,
+                1 => 0xB,
+                2 => 0xD,
+                else => unreachable,
+            };
+            d += cursor.x;
+            acc += @intCast(d);
+        }
+
+        return acc;
+    }
+
+    pub fn part2(_: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP2(input);
+        try printStdout(io, "Answer for 2016-02-2: {X}\n", .{answer});
+    }
+};

@@ -204,6 +204,28 @@ test "2016-01-2" {
     try testing.expectEqual(4, actual);
 }
 
+test "2016-02-1" {
+    const input =
+        \\ULL
+        \\RRDDD
+        \\LURDL
+        \\UUUUD
+    ;
+    const actual = try aoc2016.day02.calcP1(input);
+    try testing.expectEqual(1985, actual);
+}
+
+test "2016-02-2" {
+    const input =
+        \\ULL
+        \\RRDDD
+        \\LURDL
+        \\UUUUD
+    ;
+    const actual = try aoc2016.day02.calcP2(input);
+    try testing.expectEqual(0x5DB3, actual);
+}
+
 const TEST_INPUT202601 = [_]i64{
     57,
     57,

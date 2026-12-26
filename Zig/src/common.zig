@@ -16,6 +16,11 @@ pub fn Point(comptime T: type) type {
         const Self = @This();
         const IS_FLOAT = is_float;
 
+        pub const origin = Self{
+            .x = if (IS_FLOAT) 0.0 else 0,
+            .y = if (IS_FLOAT) 0.0 else 0,
+        };
+
         pub fn fromString(input: []const u8) error{WrongInputFormat}!Self {
             const comma = mem.findScalar(u8, input, ',') orelse
                 return error.WrongInputFormat;
@@ -41,11 +46,6 @@ pub fn Point(comptime T: type) type {
                 return Self{ .x = x, .y = y };
             }
         }
-
-        pub const origin = Self{
-            .x = if (IS_FLOAT) 0.0 else 0,
-            .y = if (IS_FLOAT) 0.0 else 0,
-        };
 
         pub fn bumpX(self: Self, dx: T) Self {
             return Self{
