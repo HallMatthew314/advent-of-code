@@ -198,3 +198,117 @@ pub const day02 = struct {
         try printStdout(io, "Answer for 2016-02-2: {X}\n", .{answer});
     }
 };
+
+pub const day03 = struct {
+    const Triplet = @Vector(3, u32);
+
+    fn parseP1(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!ArrayList(Triplet) {
+        var trips = ArrayList(Triplet).empty;
+        errdefer trips.deinit(gpa);
+
+        var nums = common.splitWhitespace(input);
+
+        while (true) {
+            const xs = nums.next() orelse return error.WrongInputFormat;
+            const x = try common.parseIntOrWIF(u32, xs, 10);
+            const ys = nums.next() orelse return error.WrongInputFormat;
+            const y = try common.parseIntOrWIF(u32, ys, 10);
+            const zs = nums.next() orelse return error.WrongInputFormat;
+            const z = try common.parseIntOrWIF(u32, zs, 10);
+            const t = Triplet{ x, y, z };
+            try trips.append(gpa, t);
+
+            if (nums.peek() == null) return trips;
+        }
+    }
+
+    pub fn calcP1(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!usize {
+        var total: usize = 0;
+
+        var trips = try parseP1(gpa, input);
+        defer trips.deinit(gpa);
+
+        for (trips.items) |trip| {
+            const c = @max(trip[0], trip[1], trip[2]);
+            const a_plus_b = trip[0] + trip[1] + trip[2] - c;
+            if (a_plus_b > c) total += 1;
+        }
+
+        return total;
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP1(gpa, input);
+        try printStdout(io, "Answer for 2016-03-1: {d}\n", .{answer});
+    }
+
+    fn parseP2(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!ArrayList(Triplet) {
+        var trips = ArrayList(Triplet).empty;
+        errdefer trips.deinit(gpa);
+
+        var nums = common.splitWhitespace(input);
+
+        while (true) {
+            var t1: Triplet = undefined;
+            var t2: Triplet = undefined;
+            var t3: Triplet = undefined;
+
+            const x1s = nums.next() orelse return error.WrongInputFormat;
+            t1[0] = try common.parseIntOrWIF(u32, x1s, 10);
+            const x2s = nums.next() orelse return error.WrongInputFormat;
+            t2[0] = try common.parseIntOrWIF(u32, x2s, 10);
+            const x3s = nums.next() orelse return error.WrongInputFormat;
+            t3[0] = try common.parseIntOrWIF(u32, x3s, 10);
+            const y1s = nums.next() orelse return error.WrongInputFormat;
+            t1[1] = try common.parseIntOrWIF(u32, y1s, 10);
+            const y2s = nums.next() orelse return error.WrongInputFormat;
+            t2[1] = try common.parseIntOrWIF(u32, y2s, 10);
+            const y3s = nums.next() orelse return error.WrongInputFormat;
+            t3[1] = try common.parseIntOrWIF(u32, y3s, 10);
+            const z1s = nums.next() orelse return error.WrongInputFormat;
+            t1[2] = try common.parseIntOrWIF(u32, z1s, 10);
+            const z2s = nums.next() orelse return error.WrongInputFormat;
+            t2[2] = try common.parseIntOrWIF(u32, z2s, 10);
+            const z3s = nums.next() orelse return error.WrongInputFormat;
+            t3[2] = try common.parseIntOrWIF(u32, z3s, 10);
+
+            try trips.append(gpa, t1);
+            try trips.append(gpa, t2);
+            try trips.append(gpa, t3);
+
+            if (nums.peek() == null) return trips;
+        }
+    }
+
+    pub fn calcP2(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!usize {
+        var total: usize = 0;
+
+        var trips = try parseP2(gpa, input);
+        defer trips.deinit(gpa);
+
+        for (trips.items) |trip| {
+            const c = @max(trip[0], trip[1], trip[2]);
+            const a_plus_b = trip[0] + trip[1] + trip[2] - c;
+            if (a_plus_b > c) total += 1;
+        }
+
+        return total;
+    }
+
+    pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP2(gpa, input);
+        try printStdout(io, "Answer for 2016-03-2: {d}\n", .{answer});
+    }
+};

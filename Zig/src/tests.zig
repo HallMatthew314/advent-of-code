@@ -226,6 +226,27 @@ test "2016-02-2" {
     try testing.expectEqual(0x5DB3, actual);
 }
 
+const TEST_INPUT201603 =
+    \\101 301 501
+    \\102 302 502
+    \\103 303 503
+    \\201 401 601
+    \\202 402 602
+    \\203 403 603
+;
+
+test "2016-03-1" {
+    const gpa = testing.allocator;
+    const actual = try aoc2016.day03.calcP1(gpa, TEST_INPUT201603);
+    try testing.expectEqual(3, actual);
+}
+
+test "2016-03-2" {
+    const gpa = testing.allocator;
+    const actual = try aoc2016.day03.calcP2(gpa, TEST_INPUT201603);
+    try testing.expectEqual(6, actual);
+}
+
 const TEST_INPUT202601 = [_]i64{
     57,
     57,
