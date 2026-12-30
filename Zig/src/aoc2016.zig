@@ -312,3 +312,133 @@ pub const day03 = struct {
         try printStdout(io, "Answer for 2016-03-2: {d}\n", .{answer});
     }
 };
+
+pub const day04 = struct {
+    const Count = struct {
+        letter: u8,
+        n: usize,
+    };
+
+    // we want the opposite sorting direction
+    fn greaterThanCount(_: void, lhs: Count, rhs: Count) bool {
+        if (lhs.n == rhs.n) {
+            return lhs.letter < rhs.letter;
+        } else {
+            return lhs.n > rhs.n;
+        }
+    }
+
+    fn validateRoom(
+        gpa: Allocator,
+        room: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!?usize {
+        const name_end = mem.findScalarLast(u8, room, '-') orelse
+            return error.WrongInputFormat;
+        const name = room[0..name_end];
+        const chk_start = mem.findScalarLast(u8, room, '[') orelse
+            return error.WrongInputFormat;
+        const chk = room[chk_start + 1 .. room.len - 1];
+
+        var tally = common.Tally(u8).init(gpa);
+        defer tally.deinit();
+
+        for (name) |c| {
+            if (c != '-') try tally.increment(c);
+        }
+
+        var counts = try gpa.alloc(Count, tally.map.count());
+        defer gpa.free(counts);
+
+        var it = tally.map.iterator();
+        var i: usize = 0;
+        while (it.next()) |e| {
+            counts[i] = .{ .letter = e.key_ptr.*, .n = e.value_ptr.* };
+            i += 1;
+        }
+
+        mem.sort(Count, counts, {}, greaterThanCount);
+
+        //std.debug.print("expected sum:{s}, actual: {any}\n", .{ chk, counts[0..5] });
+        for (0..chk.len) |c| {
+            if (chk[c] != counts[c].letter) {
+                //std.debug.print("{c} should have been {c}\n", .{counts[c].letter, chk[c]});
+                return null;
+            }
+        }
+
+        const id_s = room[name_end + 1 .. chk_start];
+        const id = try common.parseIntOrWIF(usize, id_s, 10);
+        return id;
+    }
+
+    pub fn calcP1(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!usize {
+        var total: usize = 0;
+
+        var lines = common.splitWhitespace(input);
+        while (lines.next()) |line| {
+            const id = try validateRoom(gpa, line);
+            if (id) |i| total += i;
+        }
+
+        return total;
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP1(gpa, input);
+        try printStdout(io, "Answer for 2016-04-1: {d}\n", .{answer});
+    }
+
+    fn decryptChar(c: u8, key: u8) u8 {
+        if (c == '-') return ' ';
+
+        return @mod(((c - 'a') + key), 26) + 'a';
+    }
+
+    fn decryptRoom(
+        gpa: Allocator,
+        ciphertext: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }![]u8 {
+        const id_end = mem.findScalarLast(u8, ciphertext, '[') orelse
+            return error.WrongInputFormat;
+        const text_end = mem.findScalarLast(u8, ciphertext, '-') orelse
+            return error.WrongInputFormat;
+
+        const id = try common.parseIntOrWIF(u64, ciphertext[text_end + 1 .. id_end], 10);
+        const key: u8 = @intCast(@mod(id, 26));
+
+        const plaintext = try gpa.alloc(u8, text_end);
+        errdefer gpa.free(plaintext);
+
+        for (0..text_end) |i| {
+            plaintext[i] = decryptChar(ciphertext[i], key);
+        }
+
+        return plaintext;
+    }
+
+    pub fn calcP2(
+        gpa: Allocator,
+        input: []const u8,
+    ) error{ OutOfMemory, WrongInputFormat }!usize {
+        const target = "northpole object storage";
+        var lines = common.splitWhitespace(input);
+        while (lines.next()) |line| {
+            if (try validateRoom(gpa, line)) |id| {
+                const decrypted = try decryptRoom(gpa, line);
+                defer gpa.free(decrypted);
+                if (mem.eql(u8, decrypted, target)) return id;
+                //std.debug.print("{s} => '{s}'\n", .{ line, decrypted });
+            }
+        }
+
+        return error.WrongInputFormat;
+    }
+
+    pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP2(gpa, input);
+        try printStdout(io, "Answer for 2016-04-2: {d}\n", .{answer});
+    }
+};

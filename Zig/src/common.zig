@@ -1,6 +1,8 @@
 const std = @import("std");
 const fmt = std.fmt;
 const mem = std.mem;
+const Allocator = mem.Allocator;
+const AutoHashMap = std.AutoHashMap;
 
 pub fn Point(comptime T: type) type {
     const is_float = switch (@typeInfo(T)) {
@@ -163,6 +165,31 @@ pub const SplitWSIter = struct {
 
 pub fn splitWhitespace(input: []const u8) SplitWSIter {
     return SplitWSIter.init(input);
+}
+
+pub fn Tally(comptime T: type) type {
+    return struct {
+        map: AutoHashMap(T, usize),
+
+        const Self = @This();
+
+        pub fn init(gpa: Allocator) Self {
+            const map = AutoHashMap(T, usize).init(gpa);
+            return Self{ .map = map };
+        }
+
+        pub fn deinit(self: *Self) void {
+            self.map.deinit();
+        }
+
+        pub fn increment(self: *Self, value: T) Allocator.Error!void {
+            if (self.map.getPtr(value)) |n| {
+                n.* += 1;
+            } else {
+                try self.map.put(value, 1);
+            }
+        }
+    };
 }
 
 pub fn parseIntOrWIF(

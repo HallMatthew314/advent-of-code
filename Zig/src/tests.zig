@@ -247,6 +247,19 @@ test "2016-03-2" {
     try testing.expectEqual(6, actual);
 }
 
+test "2016-04-1" {
+    const input =
+        \\aaaaa-bbb-z-y-x-123[abxyz]
+        \\a-b-c-d-e-f-g-h-987[abcde]
+        \\not-a-real-room-404[oarel]
+        \\totally-real-room-200[decoy]
+    ;
+
+    const gpa = testing.allocator;
+    const actual = try aoc2016.day04.calcP1(gpa, input);
+    try testing.expectEqual(1514, actual);
+}
+
 const TEST_INPUT202601 = [_]i64{
     57,
     57,
