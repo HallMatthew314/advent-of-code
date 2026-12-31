@@ -442,3 +442,93 @@ pub const day04 = struct {
         try printStdout(io, "Answer for 2016-04-2: {d}\n", .{answer});
     }
 };
+
+pub const day06 = struct {
+    const Tally = common.Tally(u8);
+    const Cmp = *const fn (usize, usize) bool;
+
+    fn lt(x: usize, y: usize) bool {
+        return x < y;
+    }
+
+    fn gt(x: usize, y: usize) bool {
+        return x > y;
+    }
+
+    fn findMinLetter(t: Tally) u8 {
+        return findLetter(t, lt, std.math.maxInt(usize));
+    }
+
+    fn findMaxLetter(t: Tally) u8 {
+        return findLetter(t, gt, 0);
+    }
+
+    fn findLetter(t: Tally, comptime cmp: Cmp, comptime n: usize) u8 {
+        var letter: u8 = 0;
+        var letter_count: usize = n;
+
+        var it = t.map.iterator();
+        while (it.next()) |e| {
+            if (cmp(e.value_ptr.*, letter_count)) {
+                letter = e.key_ptr.*;
+                letter_count = e.value_ptr.*;
+            }
+        }
+
+        return letter;
+    }
+
+    fn decrypt(
+        gpa: Allocator,
+        input: []const u8,
+        comptime exp_word_len: usize,
+        find_letter: *const fn (Tally) u8,
+    ) error{ OutOfMemory, WrongInputFormat }![exp_word_len]u8 {
+        var tallies: [exp_word_len]Tally = undefined;
+        for (0..tallies.len) |i| tallies[i] = Tally.init(gpa);
+        defer for (&tallies) |*t| t.deinit();
+
+        var words = common.splitWhitespace(input);
+        while (words.next()) |word| {
+            if (word.len != exp_word_len) return error.WrongInputFormat;
+
+            for (0..word.len) |i| {
+                try tallies[i].increment(word[i]);
+            }
+        }
+
+        var final: [exp_word_len]u8 = undefined;
+        for (0..final.len) |i| {
+            const c = find_letter(tallies[i]);
+            final[i] = c;
+        }
+
+        return final;
+    }
+
+    pub fn calcP1(
+        gpa: Allocator,
+        input: []const u8,
+        comptime exp_word_len: usize,
+    ) error{ OutOfMemory, WrongInputFormat }![exp_word_len]u8 {
+        return decrypt(gpa, input, exp_word_len, findMaxLetter);
+    }
+
+    pub fn part1(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP1(gpa, input, 8);
+        try printStdout(io, "Answer for 2016-06-1: {s}\n", .{answer});
+    }
+
+    pub fn calcP2(
+        gpa: Allocator,
+        input: []const u8,
+        comptime exp_word_len: usize,
+    ) error{ OutOfMemory, WrongInputFormat }![exp_word_len]u8 {
+        return decrypt(gpa, input, exp_word_len, findMinLetter);
+    }
+
+    pub fn part2(gpa: Allocator, io: Io, input: []const u8) AppError!void {
+        const answer = try calcP2(gpa, input, 8);
+        try printStdout(io, "Answer for 2016-06-2: {s}\n", .{answer});
+    }
+};

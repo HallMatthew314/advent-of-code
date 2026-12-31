@@ -260,6 +260,39 @@ test "2016-04-1" {
     try testing.expectEqual(1514, actual);
 }
 
+const TEST_INPUT201606 =
+    \\eedadn
+    \\drvtee
+    \\eandsr
+    \\raavrd
+    \\atevrs
+    \\tsrnev
+    \\sdttsa
+    \\rasrtv
+    \\nssdts
+    \\ntnada
+    \\svetve
+    \\tesnvt
+    \\vntsnd
+    \\vrdear
+    \\dvrsen
+    \\enarar
+;
+
+test "2016-06-1" {
+    const gpa = testing.allocator;
+    const expected = "easter";
+    const actual = try aoc2016.day06.calcP1(gpa, TEST_INPUT201606, expected.len);
+    try testing.expectEqualSlices(u8, expected, &actual);
+}
+
+test "2016-06-2" {
+    const gpa = testing.allocator;
+    const expected = "advent";
+    const actual = try aoc2016.day06.calcP2(gpa, TEST_INPUT201606, expected.len);
+    try testing.expectEqualSlices(u8, expected, &actual);
+}
+
 const TEST_INPUT202601 = [_]i64{
     57,
     57,
